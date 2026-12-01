@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/proj-icon.png" width="96" alt="proj"></p>
+
 # proj
 
 proj is a command-line tool and a keyboard-first window that keeps an index of every repository on your machine, and manages PRPs (project requirement prompts): the requirement documents you give a coding agent, one file per requirement, in a `prp/` folder of the project.
@@ -26,6 +28,17 @@ No administrator rights, and nothing to install first: on first run proj fetches
 The first run writes a template `Settings.toml` in `~/littlejlib/proj` and stops: set `codebase.primary` to the folder that holds your repositories (or run `proj settings`, a window that edits the same file), then run proj again.
 
 Update with `proj update`, remove with `proj uninstall`. Your settings, index and PRPs stay.
+
+### Beta: proj without Java (Windows)
+
+The 0.3.0 beta runs proj as a native program: the launcher you download is small (about 0.7 MB), and on first run it fetches proj itself (about 25 MB, a native library checked against the SHA-256 the launcher carries). No Java is needed. The beta is a pre-release, so `releases/latest` does not point at it; download it by its tag:
+
+```
+curl.exe -fLo proj.exe https://github.com/littlejlib/proj/releases/download/v0.3.0-beta.1/proj.exe
+.\proj.exe install
+```
+
+It updates on the `beta` channel (`proj update`). If the native library cannot be used for any reason before proj starts, the launcher runs the jar as the stable release does. macOS is unchanged in this beta: the launcher runs the jar.
 
 ## What it does
 

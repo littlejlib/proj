@@ -80,7 +80,6 @@ jobs:
           if exist "%LOCALAPPDATA%\Programs" rmdir /s /q "%LOCALAPPDATA%\Programs"
           call "%GITHUB_WORKSPACE%\testexe\proj.exe" -Xjr:yes install < nul || exit /b 1
           "%LOCALAPPDATA%\Programs\proj\proj.exe" prp guide || exit /b 1
-          "%LOCALAPPDATA%\Programs\proj\proj.exe" uninstall < nul
       - name: run the exe with its native library (served locally), install and uninstall
         shell: pwsh
         working-directory: ${{ github.workspace }}
