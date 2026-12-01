@@ -2,9 +2,26 @@
   "format" : 1,
   "app" : "io.github.littlejlib:proj",
   "channels" : {
-    "stable" : "0.2.0"
+    "stable" : "0.3.0"
   },
   "releases" : [ {
+    "version" : "0.3.0",
+    "released" : "2026-12-01T20:23:26Z",
+    "exe" : {
+      "windows-x86_64" : {
+        "sha256" : "f393f42ae3b8fdd408db7fe4c5029284e585e1aafc641788251acd99d3dd878a",
+        "urls" : [ "https://github.com/littlejlib/proj/releases/download/v0.3.0/proj.exe" ]
+      },
+      "macos-arm64" : {
+        "sha256" : "36c6b8184f88f26b2edc66a1af562c61d59563c1fe40207afb8943a2491891f8",
+        "urls" : [ "https://github.com/littlejlib/proj/releases/download/v0.3.0/proj-macos-arm64" ]
+      },
+      "macos-x86_64" : {
+        "sha256" : "300b086325f9251ff97d73d13893007012516d42ee95b136c6b8fb5b62238625",
+        "urls" : [ "https://github.com/littlejlib/proj/releases/download/v0.3.0/proj-macos-x86_64" ]
+      }
+    }
+  }, {
     "version" : "0.2.0",
     "released" : "2026-11-22T08:21:14Z",
     "exe" : {

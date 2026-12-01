@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/proj-icon.png" width="96" alt="proj"></p>
+
 # proj
 
 proj is a command-line tool and a keyboard-first window that keeps an index of every repository on your machine, and manages PRPs (project requirement prompts): the requirement documents you give a coding agent, one file per requirement, in a `prp/` folder of the project.
@@ -27,6 +29,10 @@ The first run writes a template `Settings.toml` in `~/littlejlib/proj` and stops
 
 Update with `proj update`, remove with `proj uninstall`. Your settings, index and PRPs stay.
 
+### Windows: proj without Java
+
+Since 0.3.0 proj runs on Windows as a native program, with no Java needed. The launcher you download is small (about 0.7 MB); on first run it fetches proj itself (about 25 MB, a native library checked against the SHA-256 the launcher carries) and keeps it. `proj update` moves you to each new release. If the native library cannot be used for any reason, the launcher runs the jar as before. On macOS the launcher still runs the jar.
+
 ## What it does
 
 - `proj o` (or `proj open`) opens the picker: every repository under your code folders, with its Maven coordinates, git state, Maven Central status and dependencies. Everything is on the keyboard; Down enters the list, Right opens the project's PRPs, F1 opens a shell there, and in the PRP list F8 starts a coding agent.
@@ -43,7 +49,7 @@ It does not edit your code or run your builds. The index is a local database in 
 
 ## Status
 
-Version 0.2.0 is the first public release. Windows is what its author uses every day. On macOS the release builds and installs on a fresh profile on both Apple silicon and Intel (CI runs it on every release build), and on Apple silicon `scan`, `list`, `info`, `where`, `impact`, `prp new|list`, `cct index|find`, the daemon, `prp agent --print` and the tab script have been run by hand. Not tried on a Mac yet: the picker window, a real `prp agent` launch, the global summon key, `clone`, `ide` and `prp logs`. Intel Macs are built but not run by hand.
+Version 0.3.0 is the second public release. Windows is what its author uses every day. On macOS the release builds and installs on a fresh profile on both Apple silicon and Intel (CI runs it on every release build), and on Apple silicon `scan`, `list`, `info`, `where`, `impact`, `prp new|list`, `cct index|find`, the daemon, `prp agent --print` and the tab script have been run by hand. Not tried on a Mac yet: the picker window, a real `prp agent` launch, the global summon key, `clone`, `ide` and `prp logs`. Intel Macs are built but not run by hand.
 
 macOS builds are signed ad hoc, not by an Apple developer. Downloaded with curl, as above, they open as they are; downloaded with a browser, macOS asks once (System Settings, Privacy and Security, Open Anyway).
 
@@ -54,7 +60,7 @@ JDK 25 and Maven; everything builds from Maven Central alone, and `.github/workf
 ```
 cd proj
 mvn package
-java -jar target/littlejlib-proj-0.2.0.jar --help
+java -jar target/littlejlib-proj-0.3.0.jar --help
 ```
 
 The launchers (`proj.exe`, `proj-macos-arm64`, `proj-macos-x86_64`) are [jr](https://github.com/jarrunner/jr) with their config baked in, built by jr-maven-plugin in the `jrexe` profile (`mvn -Djrexe -Djr.source=url package` for a release launcher). JavaFX carries its natives per platform, so a Mac build is made on a Mac, with `-Djr.platforms=macos -Djr.macosArchitecture=arm64` or `x86_64`; the workflow does exactly that.

@@ -21,7 +21,7 @@ The other lines of the front matter name the PRP: `prp_number` and `prp_number_b
 
 ## Download and install
 
-No administrator rights, and nothing to install first. Version 0.2.0 is the first public release.
+No administrator rights, and nothing to install first. Version 0.3.0 is the second public release.
 
 Windows 10 or 11, in a Command Prompt or PowerShell (curl.exe ships with Windows):
 
@@ -64,7 +64,7 @@ JDK 25 and Maven; everything comes from Maven Central.
 git clone https://github.com/littlejlib/proj
 cd proj/proj
 mvn package
-java -jar target/littlejlib-proj-0.2.0.jar --help
+java -jar target/littlejlib-proj-0.3.0.jar --help
 ```
 
 The source, the issue tracker and the longer README are at [github.com/littlejlib/proj](https://github.com/littlejlib/proj).
