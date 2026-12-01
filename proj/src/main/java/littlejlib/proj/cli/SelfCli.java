@@ -36,7 +36,9 @@ public final class SelfCli {
     @Command(name = "update", description = "Update this proj to the newest release")
     public static class UpdateCmd implements Runnable {
         @Override public void run() {
-            if (Native.image()) {
+            // A standalone native exe (PRP 001U) updates itself; a native library run by jr (PRP 001W) is a jr exe like
+            // the JVM one, so jr does it (Updater), and jr fetches the new library on its first run.
+            if (Native.image() && !Native.library()) {
                 var code = NativeUpdate.run(false, SelfCli::stopDaemon);
                 if (code != 0) System.exit(code);
                 return;

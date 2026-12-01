@@ -14,7 +14,42 @@ on:
   workflow_dispatch:
 
 jobs:
+  dll:
+    # The GraalVM library of proj (proj.dll, -Os) that the Windows exe loads (jarrunner PRP 001W). Built here, in CI, never on a
+    # developer machine; the windows job hands it to jr-maven-plugin, which checks it and bakes its address and checksums in.
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: proj
+    steps:
+      - uses: actions/checkout@v5
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: graalvm
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: maven
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: build the native library
+        shell: cmd
+        run: mvn -B -ntp -Pnative -Dnative.shared=true -DskipTests -Dnative.optimization=s -Djrexe.channel=beta package
+      - name: size and exports
+        shell: pwsh
+        run: |
+          $dll = (Resolve-Path target/proj.dll).Path
+          $line = 'proj.dll: {0:N0} bytes' -f (Get-Item $dll).Length
+          $line
+          "### size`n$line" >> $env:GITHUB_STEP_SUMMARY
+          $exp = dumpbin /exports $dll | Select-String 'jr_main|jr_set_exit_callback|graal_create_isolate'
+          $exp
+          if (($exp | Measure-Object).Count -lt 3) { throw 'the library lacks an entry point' }
+      - uses: actions/upload-artifact@v5
+        with:
+          name: proj-dll
+          path: proj/target/proj.dll
+
   windows:
+    needs: dll
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -23,15 +58,19 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: build the release exe and jar (its jar is fetched from the release)
+      - uses: actions/download-artifact@v5
+        with:
+          name: proj-dll
+          path: dll
+      - name: build the release exe and jar (its jar and its library are fetched from the release)
         shell: bash
-        run: mvn -B -ntp -DskipTests -Djrexe -Djr.source=url package
+        run: mvn -B -ntp -DskipTests -Djrexe -Djr.source=url -Djrexe.dll="$GITHUB_WORKSPACE/dll/proj.dll" package
       - name: build an exe that runs the jar just built, for the install test
         shell: bash
         run: |
           mkdir -p ../testexe
           cp -r target/jr/release ../release-keep
-          mvn -B -ntp -DskipTests -Djrexe package
+          mvn -B -ntp -DskipTests -Djrexe -Djrexe.dll="$GITHUB_WORKSPACE/dll/proj.dll" package
           cp target/jr/proj.exe ../testexe/proj.exe
       - name: install on a fresh profile
         # A profile nothing has installed into has no %LOCALAPPDATA%\Programs. The runner is throwaway,
@@ -41,6 +80,11 @@ jobs:
           if exist "%LOCALAPPDATA%\Programs" rmdir /s /q "%LOCALAPPDATA%\Programs"
           call "%GITHUB_WORKSPACE%\testexe\proj.exe" -Xjr:yes install < nul || exit /b 1
           "%LOCALAPPDATA%\Programs\proj\proj.exe" prp guide || exit /b 1
+          "%LOCALAPPDATA%\Programs\proj\proj.exe" uninstall < nul
+      - name: run the exe with its native library (served locally), install and uninstall
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        run: .github/scripts/native-exe-test.ps1 -Exe testexe/proj.exe -ReleaseDir release-keep
       - name: the release folder
         shell: bash
         run: |
