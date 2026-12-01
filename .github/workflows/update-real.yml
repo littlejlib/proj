@@ -63,7 +63,7 @@ jobs:
           if ($log -notmatch 'isolate created') { throw 'the new exe did not run the native library' }
           "the new exe ran the native library"
           & $e "-Duser.home=$prof" scan; if ($LASTEXITCODE) { throw 'scan' }
-          $out = & $e "-Duser.home=$prof" update | Out-String
+          & $e '-Xjr:log.file=jr2.log' '-Xjr:log.level=info' "-Duser.home=$prof" update; $out = Get-Content jr2.log -Raw
           $out
           if ($LASTEXITCODE -ne 0) { throw 'second update' }
           if ($out -notmatch '(?i)up to date') { throw 'second update did not say up to date' }
