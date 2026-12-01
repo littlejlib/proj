@@ -74,7 +74,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download "${{ github.event.inputs.dll_run }}" -R "${{ github.repository }}" -n proj-dll -D dll
+        run: gh run download "${{ github.event.inputs.dll_run }}" -R "${{ github.repository }}" -n proj-dll -D "$GITHUB_WORKSPACE/dll"
       - name: build the release exe and jar (its jar and its library are fetched from the release)
         shell: bash
         run: mvn -B -ntp -DskipTests -Djrexe -Djr.source=url -Djrexe.dll="$GITHUB_WORKSPACE/dll/proj.dll" package
