@@ -1,0 +1,65 @@
+# The real update test for the 0.3.0 release, on a throwaway Windows runner, against the REAL GitHub Pages update file and the REAL
+# release assets (no stand-in). Publishes nothing, needs no secrets.
+#   path a: proj 0.2.0's published exe runs `proj update`;
+#   path b: the standalone native exe of PRP 001U (its own NativeUpdate) runs `proj update`.
+# Pass: exit 0, the exe on disk is byte-identical to the published v0.3.0 proj.exe, its next run fetches the library and runs it
+# natively (jr log "isolate created"), scan works, a second `proj update` is up to date.
+name: update-real
+on:
+  push:
+    branches: ['native-jr']
+    paths: ['.github/workflows/update-real.yml']
+jobs:
+  real:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        path: [a, b]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: the published exes
+        shell: pwsh
+        run: |
+          gh release download v0.2.0 -R ${{ github.repository }} -p proj.exe -p SHA256SUMS -D $env:RUNNER_TEMP/v020
+          gh release download v0.3.0 -R ${{ github.repository }} -p proj.exe -p SHA256SUMS -D $env:RUNNER_TEMP/v030
+          foreach ($v in 'v020','v030') {
+            $want = (Get-Content $env:RUNNER_TEMP/$v/SHA256SUMS | Select-String ' \*?proj\.exe$' | ForEach-Object { ($_ -split '\s+')[0] })
+            $got = (Get-FileHash $env:RUNNER_TEMP/$v/proj.exe -Algorithm SHA256).Hash.ToLower()
+            if ($want -ne $got) { throw "$v exe does not match its SHA256SUMS" }
+            "$v exe verified: $got ($((Get-Item $env:RUNNER_TEMP/$v/proj.exe).Length) bytes)"
+          }
+          if ('${{ matrix.path }}' -eq 'b') {
+            gh run download 45826343127 -R ${{ github.repository }} -n proj-native-windows -D $env:RUNNER_TEMP/native001u
+            Get-ChildItem $env:RUNNER_TEMP/native001u -Recurse | ForEach-Object { "$($_.FullName) $($_.Length)" }
+          }
+      - name: update with `proj update`, then run what it delivered
+        shell: pwsh
+        run: |
+          $prof = "$env:RUNNER_TEMP/profile"; New-Item -ItemType Directory -Force "$prof/littlejlib/proj", "$prof/bin", "$env:RUNNER_TEMP/code" | Out-Null
+          Set-Content "$prof/littlejlib/proj/Settings.toml" "codebase.primary = ['$($env:RUNNER_TEMP.Replace('\','/'))/code']`ncodebase.mirror = []`nglobalHotkey = 'off'"
+          $src = if ('${{ matrix.path }}' -eq 'a') { "$env:RUNNER_TEMP/v020/proj.exe" } else { (Get-ChildItem "$env:RUNNER_TEMP/native001u" -Recurse -Filter *.exe | Select-Object -First 1).FullName }
+          Copy-Item $src "$prof/bin/proj.exe"
+          $env:USERPROFILE = $prof; $env:HOME = $prof
+          $e = "$prof/bin/proj.exe"
+          "before: $((Get-Item $e).Length) bytes, sha256 $((Get-FileHash $e -Algorithm SHA256).Hash.ToLower())"
+          & $e update
+          "proj update exit code: $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 0) { throw 'proj update failed' }
+          Start-Sleep 3
+          $got = (Get-FileHash $e -Algorithm SHA256).Hash.ToLower()
+          $want = (Get-FileHash "$env:RUNNER_TEMP/v030/proj.exe" -Algorithm SHA256).Hash.ToLower()
+          "after: $((Get-Item $e).Length) bytes, sha256 $got (published v0.3.0 $want)"
+          if ($got -ne $want) { throw 'the exe on disk is not the published 0.3.0 exe' }
+          & $e '-Xjr:log.file=jr.log' '-Xjr:log.level=info' "-Duser.home=$prof" --version
+          if ($LASTEXITCODE -ne 0) { throw 'new exe failed' }
+          $log = Get-Content jr.log -Raw
+          $log
+          if ($log -notmatch 'isolate created') { throw 'the new exe did not run the native library' }
+          "the new exe ran the native library"
+          & $e "-Duser.home=$prof" scan; if ($LASTEXITCODE) { throw 'scan' }
+          $out = & $e "-Duser.home=$prof" update | Out-String
+          $out
+          if ($LASTEXITCODE -ne 0) { throw 'second update' }
+          if ($out -notmatch '(?i)up to date') { throw 'second update did not say up to date' }
