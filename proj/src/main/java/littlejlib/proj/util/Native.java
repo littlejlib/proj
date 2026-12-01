@@ -7,6 +7,12 @@ import java.nio.file.Path;
 public final class Native {
     private Native() { }
 
+    /** Set by the launcher entry when this image is a shared library run by a launcher: such a library gets no
+     *  runtime-option parsing (-Xmx and the like), so code that relaunches itself must not pass those. */
+    public static boolean library() {
+        return System.getProperty("littlejlib.proj.library") != null;
+    }
+
     public static boolean image() {
         return System.getProperty("org.graalvm.nativeimage.imagecode") != null;
     }

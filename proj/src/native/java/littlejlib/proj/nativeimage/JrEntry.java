@@ -10,6 +10,7 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
 public class JrEntry {
     @CEntryPoint(name = "jr_main")
     static int jrMain(IsolateThread thread, int argc, CCharPointerPointer argv) {
+        System.setProperty("littlejlib.proj.library", "true");
         var args = new java.util.ArrayList<String>();
         for (var i = 0; i < argc; i++) args.add(CTypeConversion.toJavaString(argv.read(i)));
         // a native exe takes -Dname=value from its command line; a library gets no such parsing, so do it here

@@ -67,7 +67,7 @@ public final class Launcher {
             var self = new ArrayList<String>();
             self.add(littlejlib.proj.util.Native.exe().toString());
             self.add("-Duser.home=" + System.getProperty("user.home"));
-            self.addAll(NATIVE_CAPS);
+            if (!littlejlib.proj.util.Native.library()) self.addAll(NATIVE_CAPS);
             self.add("--daemon");
             return self;
         }
