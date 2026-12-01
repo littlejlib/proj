@@ -1,0 +1,87 @@
+# Tests the two ways a user reaches the new release, on a throwaway Windows runner, against a LOCAL https server standing in for
+# littlejlib.github.io (self-signed certificate trusted on the runner, hosts entry). Publishes nothing, needs no secrets.
+# Input: the id of a finished `release` run whose proj-release artifact holds the release folder.
+#   (a) proj 0.2.0's published exe (jr launcher + jar, stable channel) runs `proj update`; the served update file lists the new
+#       release on the stable channel (what promoting it would do), so the exe is the real one and only the update file is a test file;
+#   (b) the same, but the new exe is the one the update delivered: it fetches the library and runs it.
+name: update-test
+on:
+  workflow_dispatch:
+    inputs:
+      release_run:
+        description: 'id of the finished release run'
+        required: true
+
+jobs:
+  from-020:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: fetch the release folder and the published 0.2.0 exe
+        shell: pwsh
+        run: |
+          gh run download ${{ github.event.inputs.release_run }} -R ${{ github.repository }} -n proj-release -D $env:RUNNER_TEMP/rel
+          gh release download v0.2.0 -R ${{ github.repository }} -p proj.exe -p SHA256SUMS -D $env:RUNNER_TEMP/v020
+          $want = (Get-Content $env:RUNNER_TEMP/v020/SHA256SUMS | Select-String ' \*?proj\.exe$' | ForEach-Object { ($_ -split '\s+')[0] })
+          $got = (Get-FileHash $env:RUNNER_TEMP/v020/proj.exe -Algorithm SHA256).Hash.ToLower()
+          if ($want -ne $got) { throw "0.2.0 exe does not match its SHA256SUMS" }
+          "0.2.0 exe verified: $got"
+      - name: the stand-in server (certificate, hosts entry, https on 443)
+        shell: pwsh
+        run: |
+          $srv = "$env:RUNNER_TEMP/srv"; New-Item -ItemType Directory -Force "$srv/proj/update" | Out-Null
+          $cert = New-SelfSignedCertificate -DnsName 'littlejlib.github.io' -CertStoreLocation Cert:\LocalMachine\My
+          $pw = ConvertTo-SecureString 'test' -AsPlainText -Force
+          Export-PfxCertificate -Cert $cert -FilePath "$env:RUNNER_TEMP/test.pfx" -Password $pw | Out-Null
+          Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP/test.cer" | Out-Null
+          Import-Certificate -FilePath "$env:RUNNER_TEMP/test.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Add-Content C:\Windows\System32\drivers\etc\hosts "127.0.0.1 littlejlib.github.io"
+          # the release exe with its jar and library addresses pointed at the stand-in (same-length text swap)
+          $rel = "$env:RUNNER_TEMP/rel/all"
+          $prefix = 'https://github.com/littlejlib/proj/releases/download/v0.3.0-beta.1/'
+          .github/scripts/patch-exe.ps1 -In "$rel/proj.exe" -Out "$srv/proj.exe" -ReleasePrefix $prefix -Local 'https://littlejlib.github.io/'
+          $dir = 'd' * ($prefix.Length - 'https://littlejlib.github.io/'.Length - 1)
+          New-Item -ItemType Directory -Force "$srv/$dir" | Out-Null
+          Copy-Item "$rel/*.dll.zip", "$rel/proj-win-*.jar" "$srv/$dir/"
+          $sha = (Get-FileHash "$srv/proj.exe" -Algorithm SHA256).Hash.ToLower()
+          $j = Get-Content "$env:RUNNER_TEMP/rel/update-file.json" -Raw | ConvertFrom-Json
+          $r = $j.releases[0]; $r.exe.'windows-x86_64'.sha256 = $sha; $r.exe.'windows-x86_64'.urls = @('https://littlejlib.github.io/proj.exe')
+          $j.channels.stable = $j.releases[0].version
+          $j | ConvertTo-Json -Depth 10 | Set-Content "$srv/proj/update/proj.json" -Encoding ascii
+          Start-Process java -ArgumentList '.github/scripts/HttpsServe.java', $srv, "$env:RUNNER_TEMP/test.pfx", 'test' -RedirectStandardOutput "$env:RUNNER_TEMP/https.log" -WindowStyle Hidden
+          Start-Sleep 8
+          Get-Content "$env:RUNNER_TEMP/https.log"
+          (Invoke-WebRequest https://littlejlib.github.io/proj/update/proj.json -UseBasicParsing).Content.Substring(0, 120)
+      - name: update from 0.2.0 with its own `proj update`, then run what it delivered
+        shell: pwsh
+        run: |
+          $prof = "$env:RUNNER_TEMP/profile"; New-Item -ItemType Directory -Force "$prof/littlejlib/proj", "$prof/bin", "$env:RUNNER_TEMP/code" | Out-Null
+          Set-Content "$prof/littlejlib/proj/Settings.toml" "codebase.primary = ['$($env:RUNNER_TEMP.Replace('\','/'))/code']`ncodebase.mirror = []`nglobalHotkey = 'off'"
+          Copy-Item "$env:RUNNER_TEMP/v020/proj.exe" "$prof/bin/proj.exe"
+          $env:USERPROFILE = $prof; $env:HOME = $prof
+          $e = "$prof/bin/proj.exe"
+          "before: $((Get-Item $e).Length) bytes"
+          & $e update
+          "proj update exit code: $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 0) { throw 'proj update failed' }
+          Start-Sleep 2
+          "after: $((Get-Item $e).Length) bytes"
+          if ((Get-Item $e).Length -ne (Get-Item "$env:RUNNER_TEMP/srv/proj.exe").Length) { throw 'the exe was not replaced by the new one' }
+          & $e '-Xjr:log.file=jr.log' '-Xjr:log.level=info' "-Duser.home=$prof" --version
+          if ($LASTEXITCODE -ne 0) { throw 'new exe failed' }
+          $log = Get-Content jr.log -Raw
+          if ($log -notmatch 'isolate created') { $log; throw 'the new exe did not run the native library' }
+          "the new exe ran the native library"
+          & $e "-Duser.home=$prof" scan | Out-Null; if ($LASTEXITCODE) { throw 'scan' }
+          & $e "-Duser.home=$prof" update
+          if ($LASTEXITCODE -ne 0) { throw 'second update' }
+      - name: server log
+        if: always()
+        shell: pwsh
+        run: Get-Content $env:RUNNER_TEMP/https.log
