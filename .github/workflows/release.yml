@@ -114,6 +114,7 @@ jobs:
 
   macos-arm64:
     needs: windows
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
     runs-on: macos-latest
     defaults:
       run:
@@ -151,6 +152,7 @@ jobs:
 
   macos-x64:
     needs: macos-arm64
+    if: ${{ !cancelled() && needs.macos-arm64.result == 'success' }}
     runs-on: macos-15-intel
     defaults:
       run:
@@ -187,6 +189,7 @@ jobs:
 
   gather:
     needs: macos-x64
+    if: ${{ !cancelled() && needs.macos-x64.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v5
