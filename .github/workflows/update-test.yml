@@ -60,7 +60,7 @@ jobs:
           Start-Process java -ArgumentList '.github/scripts/HttpsServe.java', $srv, "$env:RUNNER_TEMP/test.pfx", 'test' -RedirectStandardOutput "$env:RUNNER_TEMP/https.log" -WindowStyle Hidden
           Start-Sleep 8
           Get-Content "$env:RUNNER_TEMP/https.log"
-          (Invoke-WebRequest https://littlejlib.github.io/proj/update/proj.json -UseBasicParsing).Content.Substring(0, 120)
+          $resp = Invoke-WebRequest https://littlejlib.github.io/proj/update/proj.json -UseBasicParsing; "stand-in answers: status $($resp.StatusCode), $($resp.RawContentLength) bytes"
       - name: update from 0.2.0 with its own `proj update`, then run what it delivered
         shell: pwsh
         run: |
