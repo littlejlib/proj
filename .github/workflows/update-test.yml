@@ -6,6 +6,9 @@
 #   (b) the same, but the new exe is the one the update delivered: it fetches the library and runs it.
 name: update-test
 on:
+  push:
+    branches: ['native-jr']
+    paths: ['.github/workflows/update-test.yml']
   workflow_dispatch:
     inputs:
       release_run:
@@ -26,7 +29,7 @@ jobs:
       - name: fetch the release folder and the published 0.2.0 exe
         shell: pwsh
         run: |
-          gh run download ${{ github.event.inputs.release_run }} -R ${{ github.repository }} -n proj-release -D $env:RUNNER_TEMP/rel
+          gh run download ${{ github.event.inputs.release_run || '46724273322' }} -R ${{ github.repository }} -n proj-release -D $env:RUNNER_TEMP/rel
           gh release download v0.2.0 -R ${{ github.repository }} -p proj.exe -p SHA256SUMS -D $env:RUNNER_TEMP/v020
           $want = (Get-Content $env:RUNNER_TEMP/v020/SHA256SUMS | Select-String ' \*?proj\.exe$' | ForEach-Object { ($_ -split '\s+')[0] })
           $got = (Get-FileHash $env:RUNNER_TEMP/v020/proj.exe -Algorithm SHA256).Hash.ToLower()
