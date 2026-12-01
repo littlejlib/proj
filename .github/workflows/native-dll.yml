@@ -1,0 +1,53 @@
+# Builds proj as a GraalVM native image SHARED LIBRARY (proj.dll) with the entry points a launcher calls
+# (jr_main, jr_set_exit_callback), on a clean Windows runner, and leaves the dll, its header and its zip as an artifact.
+# It publishes nothing and needs no secrets.
+name: native-dll
+
+on:
+  push:
+    branches: ['native-dll**']
+  workflow_dispatch:
+    inputs:
+      optimization:
+        description: 'native-image optimization: s (smallest), 2, b (quick)'
+        default: '2'
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: proj
+    steps:
+      - uses: actions/checkout@v5
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: graalvm
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: maven
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: build the native library
+        shell: cmd
+        run: mvn -B -ntp -Pnative -Dnative.shared=true -DskipTests -Dnative.optimization=${{ github.event.inputs.optimization || '2' }} package
+      - name: size, zip, exports
+        shell: pwsh
+        run: |
+          Get-ChildItem target -Filter 'proj*' | Where-Object { -not $_.PSIsContainer } | Select-Object Name, Length | Format-Table | Out-String
+          $dll = (Resolve-Path target/proj.dll).Path
+          Compress-Archive -Path $dll -DestinationPath target/proj.dll.zip -CompressionLevel Optimal
+          $line = 'proj.dll: {0:N0} bytes, zipped {1:N0} bytes' -f (Get-Item $dll).Length, (Get-Item target/proj.dll.zip).Length
+          $line
+          "### size`n$line" >> $env:GITHUB_STEP_SUMMARY
+          dumpbin /exports $dll | Select-String 'jr_|graal_'
+      - name: checksum
+        shell: bash
+        run: |
+          mkdir -p ../out
+          cp target/proj.dll target/proj.dll.zip target/proj.h target/proj_dynamic.h target/graal_isolate*.h ../out/ 2>/dev/null || true
+          cp target/*build-report*.html ../out/ 2>/dev/null || true
+          (cd ../out && sha256sum proj.dll proj.dll.zip > SHA256SUMS && cat SHA256SUMS && ls -l)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: proj-native-dll-windows
+          path: out/*

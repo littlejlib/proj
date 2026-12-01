@@ -6,7 +6,7 @@ name: native
 
 on:
   push:
-    branches: ['native-**']
+    branches: ['native-**', '!native-dll**']
   workflow_dispatch:
     inputs:
       optimization:

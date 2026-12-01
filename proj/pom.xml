@@ -242,6 +242,7 @@
                 <native.svm.version>25.0.4.1.1</native.svm.version>
                 <picocli.version>4.7.7</picocli.version>
                 <native.optimization>2</native.optimization>
+                <native.shared>false</native.shared>
             </properties>
             <dependencies>
                 <dependency>
@@ -363,6 +364,7 @@
                         </executions>
                         <configuration>
                             <imageName>proj</imageName>
+                            <sharedLibrary>${native.shared}</sharedLibrary>
                             <mainClass>${main.class}</mainClass>
                             <metadataRepository><enabled>true</enabled></metadataRepository>
                             <buildArgs>
