@@ -19,6 +19,10 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
       - name: the published exes
         shell: pwsh
         run: |
@@ -39,7 +43,7 @@ jobs:
         run: |
           $prof = "$env:RUNNER_TEMP/profile"; New-Item -ItemType Directory -Force "$prof/littlejlib/proj", "$prof/bin", "$env:RUNNER_TEMP/code" | Out-Null
           Set-Content "$prof/littlejlib/proj/Settings.toml" "codebase.primary = ['$($env:RUNNER_TEMP.Replace('\','/'))/code']`ncodebase.mirror = []`nglobalHotkey = 'off'"
-          $src = if ('${{ matrix.path }}' -eq 'a') { "$env:RUNNER_TEMP/v020/proj.exe" } else { (Get-ChildItem "$env:RUNNER_TEMP/native001u" -Recurse -Filter *.exe | Select-Object -First 1).FullName }
+          $src = if ('${{ matrix.path }}' -eq 'a') { "$env:RUNNER_TEMP/v020/proj.exe" } else { "$env:RUNNER_TEMP/native001u/proj.exe" }
           Copy-Item $src "$prof/bin/proj.exe"
           $env:USERPROFILE = $prof; $env:HOME = $prof
           $e = "$prof/bin/proj.exe"
