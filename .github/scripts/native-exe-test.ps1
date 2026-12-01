@@ -64,11 +64,11 @@ try {
     $server = Start-Process jwebserver -ArgumentList '-b', '127.0.0.1', '-p', $Port, '-d', $ReleaseDir -PassThru -WindowStyle Hidden
     Start-Sleep 2
     if (Test-Path "$env:LOCALAPPDATA\Programs") { Remove-Item "$env:LOCALAPPDATA\Programs" -Recurse -Force }
-    & $Exe $url '-Xjr:yes' install < $null; Need ($LASTEXITCODE -eq 0) 'install'
+    & $Exe $url '-Xjr:yes' install; Need ($LASTEXITCODE -eq 0) 'install'
     $inst = "$env:LOCALAPPDATA\Programs\proj\proj.exe"
     Need (Test-Path $inst) 'installed exe exists'
     & $inst $url $h prp guide | Out-Null; Need ($LASTEXITCODE -eq 0) 'installed exe runs'
-    & $inst $url $h uninstall < $null; Need ($LASTEXITCODE -eq 0) 'uninstall'
+    & $inst $url $h uninstall; Need ($LASTEXITCODE -eq 0) 'uninstall'
     Start-Sleep 8
     Need (-not (Test-Path "$env:LOCALAPPDATA\Programs\proj")) 'the install folder is gone'
 } finally {

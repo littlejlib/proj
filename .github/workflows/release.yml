@@ -12,9 +12,14 @@ on:
   push:
     branches: ['release-**']
   workflow_dispatch:
+    inputs:
+      dll_run:
+        description: 'id of an earlier run of this workflow whose proj-dll artifact to reuse (skips the native build; only when no Java code changed)'
+        default: ''
 
 jobs:
   dll:
+    if: ${{ github.event.inputs.dll_run == '' }}
     # The GraalVM library of proj (proj.dll, -Os) that the Windows exe loads (jarrunner PRP 001W). Built here, in CI, never on a
     # developer machine; the windows job hands it to jr-maven-plugin, which checks it and bakes its address and checksums in.
     runs-on: windows-latest
@@ -50,6 +55,7 @@ jobs:
 
   windows:
     needs: dll
+    if: ${{ !cancelled() && (needs.dll.result == 'success' || needs.dll.result == 'skipped') }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -59,9 +65,16 @@ jobs:
           java-version: '25'
           cache: maven
       - uses: actions/download-artifact@v5
+        if: ${{ github.event.inputs.dll_run == '' }}
         with:
           name: proj-dll
           path: dll
+      - name: reuse the library of an earlier run
+        if: ${{ github.event.inputs.dll_run != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ github.event.inputs.dll_run }}" -R "${{ github.repository }}" -n proj-dll -D dll
       - name: build the release exe and jar (its jar and its library are fetched from the release)
         shell: bash
         run: mvn -B -ntp -DskipTests -Djrexe -Djr.source=url -Djrexe.dll="$GITHUB_WORKSPACE/dll/proj.dll" package
