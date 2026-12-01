@@ -6,7 +6,7 @@
 
     <groupId>io.github.littlejlib</groupId>
     <artifactId>littlejlib-proj</artifactId>
-    <version>0.3.0-beta.1</version>
+    <version>0.3.0</version>
     <packaging>jar</packaging>
     <description>proj - the index of every repository on this machine, and the PRP tool. Maven coordinates, git state, dependency graph and Maven Central status across all configured code bases, with a keyboard-first picker and a resident daemon.</description>
 
@@ -15,10 +15,10 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <main.class>littlejlib.proj.Main</main.class>
         <!-- The release: jr-maven-plugin bakes these into proj.exe / the macOS binaries (-Djrexe -Djr.source=url).
-             A version with a label (0.3.0-beta.1) goes on the beta channel: -Djrexe.channel=beta. -->
+             A version with a label (0.4.0-beta.1) goes on the beta channel: -Djrexe.channel=beta. -->
         <jrexe.release>https://github.com/littlejlib/proj/releases/download/v${project.version}</jrexe.release>
         <jrexe.updates>https://littlejlib.github.io/proj/update</jrexe.updates>
-        <jrexe.channel>beta</jrexe.channel>
+        <jrexe.channel>stable</jrexe.channel>
         <jrexe.jarname>proj-win</jrexe.jarname>
         <exec.mainClass>${main.class}</exec.mainClass>
         <datahelper.processor.version>1.3</datahelper.processor.version>

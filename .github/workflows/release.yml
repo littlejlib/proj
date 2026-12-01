@@ -37,7 +37,7 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - name: build the native library
         shell: cmd
-        run: mvn -B -ntp -Pnative -Dnative.shared=true -DskipTests -Dnative.optimization=s -Djrexe.channel=beta package
+        run: mvn -B -ntp -Pnative -Dnative.shared=true -DskipTests -Dnative.optimization=s -Djrexe.channel=stable package
       - name: size and exports
         shell: pwsh
         run: |
