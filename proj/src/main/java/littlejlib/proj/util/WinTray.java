@@ -148,6 +148,7 @@ public final class WinTray {
             }
             return (long) Win32.defWindowProc.invokeExact(hwnd, msg, w, l);
         } catch (Throwable t) {
+            System.err.println("[proj] tray window procedure failed: " + t);
             return 0;
         }
     }
@@ -157,13 +158,15 @@ public final class WinTray {
             var popup = (MemorySegment) Win32.createPopupMenu.invokeExact();
             for (var i = 0; i < labels.size(); i++) {
                 var sep = labels.get(i).equals("-");
-                var added = (int) Win32.appendMenu.invokeExact(popup, sep ? 0x800 : 0, (long) i + 1,
-                        sep ? MemorySegment.NULL : local.allocateFrom(labels.get(i), StandardCharsets.UTF_16LE));
+                // typed local: invokeExact needs the exact static type, a ternary of two segments is typed Object
+                MemorySegment label = sep ? MemorySegment.NULL : local.allocateFrom(labels.get(i), StandardCharsets.UTF_16LE);
+                var added = (int) Win32.appendMenu.invokeExact(popup, sep ? 0x800 : 0, (long) i + 1, label);
             }
             var pt = local.allocate(8);
             var got = (int) Win32.getCursorPos.invokeExact(pt);
             var fg = (int) Win32.setForeground.invokeExact(hwnd);
             var chosen = (int) Win32.trackPopupMenu.invokeExact(popup, 0x102, pt.get(JAVA_INT, 0), pt.get(JAVA_INT, 4), 0, hwnd, MemorySegment.NULL);
+            var nul = (int) Win32.postMessage.invokeExact(hwnd, 0, 0L, 0L);
             var gone = (int) Win32.destroyMenu.invokeExact(popup);
             if (chosen > 0) new Thread(actions.get(chosen - 1), "proj-tray-action").start();
         }
