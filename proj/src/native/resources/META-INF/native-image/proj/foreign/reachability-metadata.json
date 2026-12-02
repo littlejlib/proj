@@ -3,6 +3,15 @@
     "downcalls": [
       {
         "returnType": "jint",
+        "parameterTypes": [
+          "void*",
+          "void*",
+          "void*",
+          "jint"
+        ]
+      },
+      {
+        "returnType": "jint",
         "parameterTypes": []
       },
       {

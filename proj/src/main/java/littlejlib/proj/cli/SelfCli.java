@@ -6,6 +6,7 @@ import jarrunner.jr.apputils.UpdateResult;
 import jarrunner.jr.apputils.Updater;
 import littlejlib.proj.daemon.Client;
 import littlejlib.proj.self.NativeUpdate;
+import littlejlib.proj.self.Windowed;
 import littlejlib.proj.util.Native;
 import picocli.CommandLine.Command;
 
@@ -22,43 +23,55 @@ public final class SelfCli {
     @Command(name = "install", description = "Put this proj in your user folder and on PATH (no administrator rights)")
     public static class InstallCmd implements Runnable {
         @Override public void run() {
+            var code = Windowed.run("proj install", this::install);
+            if (code != 0) System.exit(code);
+        }
+
+        int install() {
             stopDaemon();
             var r = Install.app("proj").displayName("proj").description("proj: every project, and the PRP tool")
                     .menuShortcut(false).run();
             if (!r.ok()) {
                 r.problems().forEach(p -> System.err.println("proj: " + p));
-                System.exit(1);
+                return 1;
             }
             System.out.println("proj " + JrApp.appVersion() + " installed. Open a new terminal and run: proj prp guide");
+            return 0;
         }
     }
 
     @Command(name = "update", description = "Update this proj to the newest release")
     public static class UpdateCmd implements Runnable {
         @Override public void run() {
-            if (Native.image()) {
-                var code = NativeUpdate.run(false, SelfCli::stopDaemon);
-                if (code != 0) System.exit(code);
-                return;
-            }
+            var code = Windowed.run("proj update", this::update);
+            if (code != 0) System.exit(code);
+        }
+
+        int update() {
+            if (Native.image()) return NativeUpdate.run(false, SelfCli::stopDaemon);
             var check = Updater.check();
             if (check.status() == UpdateResult.Status.NEWER) stopDaemon();
             var r = check.status() == UpdateResult.Status.NEWER ? Updater.update() : check;
             System.out.println(r.message());
-            if (!r.ok()) System.exit(1);
+            return r.ok() ? 0 : 1;
         }
     }
 
     @Command(name = "uninstall", description = "Remove what 'proj install' put in place (your projects and PRPs stay)")
     public static class UninstallCmd implements Runnable {
         @Override public void run() {
+            var code = Windowed.run("proj uninstall", this::uninstall);
+            if (code != 0) System.exit(code);
+        }
+
+        int uninstall() {
             stopDaemon();
             var self = Native.image() ? Native.exe() : null;
             var r = Install.uninstall("proj", m -> { if (!isOwnAside(m, self)) System.out.println(m); });
             var problems = r.problems().stream().filter(p -> !isOwnAside(p, self)).toList();
             problems.forEach(p -> System.err.println("proj: " + p));
             if (self != null) deleteAfterExit(self);
-            if (!problems.isEmpty()) System.exit(1);
+            return problems.isEmpty() ? 0 : 1;
         }
     }
 

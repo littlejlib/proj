@@ -17,7 +17,7 @@
         <!-- The release: jr-maven-plugin bakes these into proj.exe / the macOS binaries (-Djrexe -Djr.source=url).
              A version with a label (0.3.0-beta.1) goes on the beta channel: -Djrexe.channel=beta. -->
         <jrexe.release>https://github.com/littlejlib/proj/releases/download/v${project.version}</jrexe.release>
-        <jrexe.updates>https://littlejlib.github.io/proj/update</jrexe.updates>
+        <jrexe.updates>https://raw.githubusercontent.com/littlejlib/proj/main/update</jrexe.updates>
         <jrexe.channel>stable</jrexe.channel>
         <jrexe.jarname>proj-win</jrexe.jarname>
         <exec.mainClass>${main.class}</exec.mainClass>
