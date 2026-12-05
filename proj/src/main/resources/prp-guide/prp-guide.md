@@ -28,7 +28,7 @@ A PRP (Project Requirement Prompt) is one requirement of a project. Its files ar
 
 ## While working
 
-- Record progress with `proj prp note <number> "<one line>" -k <kind>`. Kinds: note, decision, scope, question, handover, built, tested, stalled, closed, and confirmed ONLY after the user said it works. At most 280 characters: put any detail in a sub-file and add `--ref <file>`. Write rarely and tersely. Compiling or passing tests is not success; only the user confirms.
+- Record progress with `proj prp note <number> "<one line>" -k <kind>`. Kinds: note, decision, scope, question, handover, built, tested, stalled, closed, and confirmed ONLY after the user said it works. At most 280 characters: put any detail in a sub-file and add `--ref <file>`. Write rarely and tersely. Compiling or passing tests is not success; a real run or the user confirms (see "When a PRP is done").
 - When the user changes or widens the scope, record it with `-k scope`.
 - Work items of the project: `proj prp plan add "<title>" -t todo|discuss|confirm -p <number>`, `proj prp plan list`, `proj prp plan set <id> -s done`.
   - Importance: `--tag critical|infra|extra`. Waits for: `--after 3,billing#5` (an id here, or `Project#id` in another project); `--blocks billing#7` makes that item wait for this one.
@@ -50,6 +50,12 @@ A PRP (Project Requirement Prompt) is one requirement of a project. Its files ar
 - NEVER run `proj prp agent` (without `--print`) unless the user said yes to that exact PRP and project in this conversation. The agent it starts can act without permission prompts, in a tab nobody may be watching. Approval for one child is not approval for its siblings. `--print` shows the command and launches nothing. Settle open questions in the PRP before a launch: a child cannot ask the user.
 - Sub-agents (inside this session) suit short lookups whose answer comes straight back. Long or batch work that should survive this session goes to a child PRP. Either way, the worker appends its output to a file after every item, so a stop leaves everything done so far on disk.
 - A child that has reported done, been checked, and written its logs can be closed to free memory, only when the user agreed to that in advance.
+
+## When a PRP is done (no endless review)
+
+- `in_review` is a short stop, not a parking place. A PRP is done when what its requirement asks for (its "done means", if it has one) is met and the work has had one real run: the user ran it, or it ran where it is meant to run (a real network, the real app, the deployed service). That real run, or the user saying it is enough, is the confirmation. Then close it.
+- Whatever is still open after that (a further test, a wider rollout, a publish waiting on a decision) becomes a work item (`proj prp plan add "<title>" -p <number>`, or on the parent PRP), never a reason to keep the PRP open.
+- Do not ask the user to test again what they have already run, and do not hold a PRP for tests nobody can run. When several PRPs sit in review, the session that owns them closes the ones that qualify and says so.
 
 ## Ending a cycle (the context is nearly full, or the work is done)
 
