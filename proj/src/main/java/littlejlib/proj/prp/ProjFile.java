@@ -42,6 +42,12 @@ public final class ProjFile {
                 if (!old.getAsString().isBlank()) one.add("replace:" + old.getAsString().strip());
                 json.getAsJsonObject().add("prpGuide", one);
             }
+            // An old file holds icon as a string: read it as the object it would become.
+            if (json.isJsonObject() && json.getAsJsonObject().get("icon") instanceof JsonPrimitive oldIcon) {
+                var spec = IconLegacy.toSpec(oldIcon.getAsString(), project, f.getParent());
+                json.getAsJsonObject().remove("icon");
+                if (spec != null) json.getAsJsonObject().add("icon", GSON.toJsonTree(spec));
+            }
             return GSON.fromJson(json, ProjJson.class);
         } catch (IOException | RuntimeException e) {
             return null;

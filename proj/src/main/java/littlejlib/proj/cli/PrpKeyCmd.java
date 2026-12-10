@@ -35,8 +35,23 @@ public class PrpKeyCmd implements Runnable {
     @Option(names = "--alias4", paramLabel = "<abcd>", description = "A 4-letter alias")
     String alias4;
 
-    @Option(names = "--icon", description = "Icon: a path relative to the project, or an http(s) URL. Empty clears it")
+    @Option(names = "--icon", description = "OLD form: a path relative to the project, or an https URL; stored as the icon object. Empty clears it")
     String icon;
+
+    @Option(names = "--icon-relpath", paramLabel = "<path>", description = "Icon file, relative to prp/proj.json (so ../brand/x.png reaches the project root)")
+    String iconRelpath;
+
+    @Option(names = "--icon-github", paramLabel = "<owner[/repo]>", description = "Icon: the GitHub avatar of the owner")
+    String iconGithub;
+
+    @Option(names = "--icon-gdrive", paramLabel = "<id>", description = "Icon: id of an image on Google Drive, shared by link")
+    String iconGdrive;
+
+    @Option(names = "--icon-url", paramLabel = "<https-url>", description = "Icon: a DIRECT https link to an image")
+    String iconUrl;
+
+    @Option(names = "--icon-clear", description = "Remove the icon object (before any --icon-* given with it)")
+    boolean iconClear;
 
     @Override
     public void run() {
@@ -60,18 +75,40 @@ public class PrpKeyCmd implements Runnable {
             return;
         }
 
-        if (clean != null || longName != null || icon != null || alias3 != null || alias4 != null) {
+        var iconGiven = icon != null || iconRelpath != null || iconGithub != null || iconGdrive != null
+                || iconUrl != null || iconClear;
+        if (clean != null || longName != null || iconGiven || alias3 != null || alias4 != null) {
             ProjFile.update(project, p -> {
                 if (clean != null) p.name(clean);
                 if (alias3 != null) p.alias3(alias3.strip().toLowerCase());
                 if (alias4 != null) p.alias4(alias4.strip().toLowerCase());
                 if (longName != null) p.longName(longName.isBlank() ? null : longName.strip());
-                if (icon != null) p.icon(icon.isBlank() ? null : icon.strip());
+                if (iconGiven) p.icon(newIcon(project, p.icon()));
             });
-            if (icon != null) ProjIcon.refresh(project, ProjFile.ensure(project), true);
+            if (iconGiven) ProjIcon.refresh(project, ProjFile.ensure(project), true);
         }
         ProjFile.prepare(project);
         show(project);
+    }
+
+    /** The icon object after this command's options: the old one (unless cleared) with the given parts set. */
+    littlejlib.proj.prp.IconSpec newIcon(java.nio.file.Path project, littlejlib.proj.prp.IconSpec old) {
+        var spec = iconClear || old == null ? new littlejlib.proj.prp.IconSpec() : old;
+        if (icon != null) {
+            // The old string form, mapped into the object: a path is relative to the project root.
+            spec = icon.isBlank() ? new littlejlib.proj.prp.IconSpec()
+                    : littlejlib.proj.prp.IconLegacy.toSpec(icon, project, littlejlib.proj.prp.ProjFile.file(project).getParent());
+            if (spec == null) {
+                PrpCommands.ERR.println("icon not understood (absolute paths outside the project are not allowed): " + icon);
+                System.exit(2);
+            }
+        }
+        if (iconRelpath != null) spec.relpath(iconRelpath);
+        if (iconGithub != null) spec.githubslug(iconGithub);
+        if (iconGdrive != null) spec.gdriveid(iconGdrive);
+        if (iconUrl != null) spec.url(iconUrl);
+        spec = spec.normalized();
+        return spec.empty() ? null : spec;
     }
 
     static void show(java.nio.file.Path project) {
@@ -82,7 +119,7 @@ public class PrpKeyCmd implements Runnable {
         PrpCommands.OUT.println("alias4     " + (p.alias4() == null ? "" : p.alias4()));
         PrpCommands.OUT.println("longName   " + (p.longName() == null ? "" : p.longName()));
         PrpCommands.OUT.println("uuid       " + p.uuid());
-        PrpCommands.OUT.println("icon       " + (p.icon() == null ? "" : p.icon()));
+        PrpCommands.OUT.println("icon       " + (p.icon() == null ? "" : p.icon().toString()));
         PrpCommands.OUT.println("shown      " + (shown == null ? "none" : shown));
     }
 }

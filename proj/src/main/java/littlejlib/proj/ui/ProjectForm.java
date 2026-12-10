@@ -22,7 +22,8 @@ final class ProjectForm {
     final Path project;
     final ProjJson current;
     final TextField name = new TextField(), alias3 = new TextField(), alias4 = new TextField(),
-            longName = new TextField(), icon = new TextField();
+            longName = new TextField(), icon = new TextField(),
+            iconGithub = new TextField(), iconGdrive = new TextField(), iconUrl = new TextField();
     final ImageView preview = new ImageView();
     final Label ticket = new Label(), clash = new Label(), problem = new Label();
     final String example;
@@ -41,7 +42,15 @@ final class ProjectForm {
         alias3.setText(current.alias3() == null ? "" : current.alias3());
         alias4.setText(current.alias4() == null ? "" : current.alias4());
         longName.setText(current.longName() == null ? "" : current.longName());
-        icon.setText(current.icon() == null ? "" : current.icon());
+        var spec = current.icon() == null ? new IconSpec() : current.icon();
+        icon.setText(nz(spec.relpath()));
+        iconGithub.setText(nz(spec.githubslug()));
+        iconGdrive.setText(nz(spec.gdriveid()));
+        iconUrl.setText(nz(spec.url()));
+    }
+
+    static String nz(String s) {
+        return s == null ? "" : s;
     }
 
     /** A real PRP of this project, so the preview shows a number the user recognises. */
@@ -90,7 +99,11 @@ final class ProjectForm {
         alias4.setPrefColumnCount(6);
         longName.setPrefColumnCount(34);
         icon.setPrefColumnCount(34);
-        icon.setPromptText("empty: the GitHub organisation's icon, if the folder is a clone");
+        icon.setPromptText("file relative to prp/proj.json, e.g. ../brand/logo.png");
+        iconGithub.setPromptText("GitHub owner or owner/repo (its avatar)");
+        iconGdrive.setPromptText("Google Drive file id of an image shared by link");
+        iconUrl.setPromptText("https link straight to an image");
+        for (var f : new TextField[] {iconGithub, iconGdrive, iconUrl}) f.setPrefColumnCount(34);
 
         var grid = new GridPane();
         grid.setHgap(8);
@@ -102,8 +115,11 @@ final class ProjectForm {
         grid.addRow(1, new Label("Alias, 3 symbols"), alias3);
         grid.addRow(2, new Label("Alias, 4 symbols"), alias4);
         grid.addRow(3, new Label("Long name"), longName);
-        grid.addRow(4, new Label("Icon"), new HBox(8, icon, choose, preview));
-        grid.addRow(5, new Label("uuid"), readOnly(current.uuid()));
+        grid.addRow(4, new Label("Icon file"), new HBox(8, icon, choose, preview));
+        grid.addRow(5, new Label("Icon GitHub"), iconGithub);
+        grid.addRow(6, new Label("Icon Drive id"), iconGdrive);
+        grid.addRow(7, new Label("Icon URL"), iconUrl);
+        grid.addRow(8, new Label("uuid"), readOnly(current.uuid()));
 
         ticket.setStyle("-fx-text-fill: #666; -fx-font-size: 11;");
         clash.setStyle("-fx-text-fill: #C62828; -fx-font-size: 11;");
@@ -137,8 +153,8 @@ final class ProjectForm {
 
     void refreshPreview() {
         var typed = icon.getText().strip();
-        var shown = typed.isEmpty() || typed.startsWith("http")
-                ? ProjIcon.current(project, current) : project.resolve(typed);
+        var shown = typed.isEmpty() || IconSpec.absolute(typed)
+                ? ProjIcon.current(project, current) : ProjFile.file(project).getParent().resolve(typed).normalize();
         preview.setImage(shown != null && shown.toFile().isFile()
                 ? new Image(shown.toUri().toString(), 32, 32, true, true) : null);
     }
@@ -151,7 +167,10 @@ final class ProjectForm {
         var file = chooser.showOpenDialog(icon.getScene().getWindow());
         if (file == null) return;
         var picked = file.toPath();
-        icon.setText(picked.startsWith(project) ? project.relativize(picked).toString() : picked.toString());
+        // relpath is relative to prp/proj.json: a file outside the project cannot be named.
+        var base = ProjFile.file(project).getParent();
+        if (picked.startsWith(project)) icon.setText(base.relativize(picked).toString().replace('\\', '/'));
+        else Toast.show("The icon file must be inside the project; use a GitHub, Drive or URL source instead");
     }
 
     ProjJson typed() {
@@ -171,14 +190,15 @@ final class ProjectForm {
         }
         var key = TabName.cleanKey(name.getText());
         var names = ProjNames.normalize(typed());
-        var typedIcon = icon.getText().strip();
-        var iconChanged = !typedIcon.equals(current.icon() == null ? "" : current.icon());
+        var typedIcon = new IconSpec().relpath(icon.getText()).githubslug(iconGithub.getText())
+                .gdriveid(iconGdrive.getText()).url(iconUrl.getText()).normalized();
+        var iconChanged = !typedIcon.equals(current.icon() == null ? new IconSpec() : current.icon());
         ProjFile.update(project, p -> {
             p.name(key);
             p.alias3(names.alias3());
             p.alias4(names.alias4());
             p.longName(longName.getText().isBlank() ? null : longName.getText().strip());
-            p.icon(typedIcon.isEmpty() ? null : typedIcon);
+            p.icon(typedIcon.empty() ? null : typedIcon);
         });
         Toast.show("PRPs of this project now read " + key + "-NN");
         if (afterChange != null) afterChange.run();

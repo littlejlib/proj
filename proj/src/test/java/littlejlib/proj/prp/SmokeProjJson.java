@@ -45,7 +45,7 @@ public class SmokeProjJson {
 
             check(ProjIcon.current(dir, back) == null, "no icon anywhere");
             Files.writeString(dir.resolve("logo.png"), "x");
-            check(ProjIcon.current(dir, back.icon("logo.png")) != null, "relative file is read where it is");
+            check(ProjIcon.current(dir, back.icon(new IconSpec().relpath("../logo.png"))) != null, "relpath file is found relative to prp/proj.json");
         } finally {
             try (var walk = Files.walk(dir)) {
                 walk.sorted(java.util.Comparator.reverseOrder()).map(Path::toFile).forEach(java.io.File::delete);

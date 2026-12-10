@@ -37,6 +37,8 @@ Update with `proj update`, remove with `proj uninstall`. Your settings, index an
 
 More in [the PRP convention](https://littlejlib.github.io/proj/) and in `proj --help`. A longer example of one instruction split into several PRPs is in [docs/worked-example.md](docs/worked-example.md).
 
+See [icons and workspaces](docs/icons-and-workspaces.md) for the `icon` object of proj.json, `wsinfo.json` and `proj workspace`.
+
 ## What it does not do
 
 It does not edit your code or run your builds. The index is a local database in `~/littlejlib/proj`. proj reaches the network for the Maven Central status check, for `git clone` through `proj clone`, for `proj update` and the download of its own jar, and, only if you add a provider to `ai.toml` (off until you do), to ask an AI service for short names for a new PRP. It does not start a coding agent without you asking: `proj prp agent` opens a visible terminal, and a launch that can run without permission prompts is only made when you say so.

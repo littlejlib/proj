@@ -13,6 +13,6 @@ public final class ProjJson extends ProjJson_A {
     String alias3;    // exactly 3 letters or digits; accepted wherever the short name is
     String alias4;    // exactly 4
     String longName;
-    String icon;      // path (relative to the project root) or URL; overrides the repo's org icon
+    IconSpec icon;    // an object since 2026-12; the old string is still read (see IconLegacy). Overrides the repo's org icon
     List<String> prpGuide;  // guide sources after the global ones, e.g. ["extend:git@host:org/repo.git#main:guide.md"]; see GuideSource. An old plain string is read as one replace entry
 }

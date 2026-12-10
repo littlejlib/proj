@@ -13,15 +13,20 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 
 /**
- * A project's icon as a local square PNG, which is all Tabs ever reads.
+ * An icon as ONE local square PNG per project or workspace, at {@code ~/littlejlib/proj/icons/<uuid>.png}:
+ * the only file other apps read.
  * <p>
- * Resolution: the {@code icon} in proj.json, else the avatar of the GitHub organisation the folder's
- * {@code origin} belongs to. A local file named by {@code icon} is read where it is, so nothing is
- * copied; a URL, or the organisation avatar, is fetched once into {@code ~/littlejlib/proj/icons}
- * as {@code <uuid>.png}. A failed fetch leaves a {@code .none} marker so it is retried tomorrow
- * rather than on every launch.
+ * Sources, from the {@link IconSpec} of proj.json or wsinfo.json, in this order: {@code relpath}
+ * (a file, relative to the folder of the json file itself; no network), {@code gdriveid} (Google's
+ * public thumbnail address, which works only for an image shared by link), {@code githubslug} (the
+ * avatar of the owner, {@code https://github.com/<owner>.png?size=64}), {@code url} (https, a DIRECT
+ * link to an image). With none of the network ones, the avatar of the GitHub organisation of the
+ * folder's {@code origin}. GitHub's made-up pattern for an owner without a picture is never kept.
+ * Whatever is fetched must answer 200, be an image by its first bytes, and be at most 4 MB. A failed
+ * fetch leaves a {@code .none} marker, so nothing is asked again for a day.
  */
 public final class ProjIcon {
 
@@ -29,6 +34,7 @@ public final class ProjIcon {
 
     static final int SIZE = 64;
     static final Duration RETRY = Duration.ofDays(1), TIMEOUT = Duration.ofSeconds(10);
+    static final int MAX_BYTES = 4 << 20;
 
     public static Path cache(String uuid) {
         return AppPaths.home().resolve("icons").resolve(uuid + ".png");
@@ -38,43 +44,94 @@ public final class ProjIcon {
         return AppPaths.home().resolve("icons").resolve(uuid + ".none");
     }
 
-    /** The file to show for this project now, or null. Does no network. */
-    public static Path current(Path project, ProjJson p) {
-        var local = local(project, p);
-        if (local != null) return local;
-        return p.uuid() != null && Files.isRegularFile(cache(p.uuid())) ? cache(p.uuid()) : null;
+    /** The folder the project's relpath is relative to: the folder of its proj.json. */
+    static Path base(Path project) {
+        return ProjFile.file(project).getParent();
     }
 
-    static Path local(Path project, ProjJson p) {
-        var icon = p.icon();
-        if (icon == null || icon.isBlank() || isUrl(icon)) return null;
-        var f = project.resolve(icon);
+    /** The file to show for this project now, or null. Does no network. */
+    public static Path current(Path project, ProjJson p) {
+        return current(base(project), p.uuid(), p.icon());
+    }
+
+    public static Path current(Path workspace, WsInfo w) {
+        return current(workspace, w.uuid(), w.icon());
+    }
+
+    static Path current(Path base, String uuid, IconSpec spec) {
+        if (uuid != null && Files.isRegularFile(cache(uuid))) return cache(uuid);
+        return local(base, spec);
+    }
+
+    static Path local(Path base, IconSpec spec) {
+        var rel = spec == null ? null : IconSpec.clean(spec.relpath());
+        if (rel == null || IconSpec.absolute(rel)) return null;
+        var f = base.resolve(rel).normalize();
         return Files.isRegularFile(f) ? f : null;
     }
 
-    static boolean isUrl(String s) {
-        return s.startsWith("http://") || s.startsWith("https://");
+    public static void refresh(Path project, ProjJson p, boolean force) {
+        refresh(base(project), project, p.uuid(), p.icon(), force);
+    }
+
+    public static void refresh(Path workspace, WsInfo w, boolean force) {
+        refresh(workspace, workspace, w.uuid(), w.icon(), force);
     }
 
     /** Fetches what is missing. {@code force} drops the cached copy first, after an edit. */
-    public static void refresh(Path project, ProjJson p, boolean force) {
+    static void refresh(Path base, Path gitFolder, String uuid, IconSpec spec, boolean force) {
         try {
-            if (p.uuid() == null || local(project, p) != null) return;
+            if (uuid == null) return;
             if (force) {
-                Files.deleteIfExists(cache(p.uuid()));
-                Files.deleteIfExists(marker(p.uuid()));
+                Files.deleteIfExists(cache(uuid));
+                Files.deleteIfExists(marker(uuid));
             }
-            if (Files.exists(cache(p.uuid())) || recentlyFailed(p.uuid())) return;
-            var url = p.icon() != null && isUrl(p.icon()) ? p.icon() : orgAvatar(project);
-            if (url == null || !fetch(url, cache(p.uuid()))) touch(marker(p.uuid()));
+            var file = local(base, spec);
+            if (file != null && fresh(file, uuid) && copyLocal(file, cache(uuid))) return;
+            if (Files.exists(cache(uuid)) || recentlyFailed(uuid)) return;
+            for (var c : candidates(spec, gitFolder)) {
+                var bytes = download(c.url());
+                if (bytes != null && !(c.avatar() && AvatarCheck.madeUp(bytes)) && write(bytes, cache(uuid))) return;
+            }
+            touch(marker(uuid));
         } catch (IOException | RuntimeException e) {
             System.err.println("[ProjIcon] " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
-    static String orgAvatar(Path project) {
-        var org = GitOrigin.org(project);
-        return org == null ? null : "https://github.com/" + org + ".png?size=" + SIZE;
+    /** A source to fetch; {@code avatar} marks the ones GitHub may have drawn itself. */
+    record Candidate(String url, boolean avatar) { }
+
+    static java.util.List<Candidate> candidates(IconSpec spec, Path gitFolder) {
+        var out = new ArrayList<Candidate>();
+        var s = spec == null ? new IconSpec() : spec;
+        var drive = IconSpec.clean(s.gdriveid());
+        if (drive != null && drive.matches("[A-Za-z0-9_-]+")) {
+            out.add(new Candidate("https://drive.google.com/thumbnail?id=" + drive + "&sz=w" + SIZE, false));
+        }
+        if (s.owner() != null && s.owner().matches("[A-Za-z0-9][A-Za-z0-9-]*")) out.add(avatar(s.owner()));
+        var url = IconSpec.clean(s.url());
+        if (url != null && url.startsWith("https://")) out.add(new Candidate(url, false));
+        var networked = !out.isEmpty() || drive != null || url != null || s.githubslug() != null;
+        if (!networked) {
+            var org = GitOrigin.org(gitFolder);
+            if (org != null) out.add(avatar(org));
+        }
+        return out;
+    }
+
+    static Candidate avatar(String owner) {
+        return new Candidate("https://github.com/" + owner + ".png?size=" + SIZE, true);
+    }
+
+    static boolean fresh(Path source, String uuid) throws IOException {
+        var c = cache(uuid);
+        return !Files.exists(c) || Files.getLastModifiedTime(source).compareTo(Files.getLastModifiedTime(c)) > 0;
+    }
+
+    static boolean copyLocal(Path source, Path to) throws IOException {
+        var bytes = Files.readAllBytes(source);
+        return bytes.length <= MAX_BYTES && isImage(bytes) && write(bytes, to);
     }
 
     static boolean recentlyFailed(String uuid) throws IOException {
@@ -88,26 +145,40 @@ public final class ProjIcon {
         Files.writeString(marker, "");
     }
 
-    static boolean fetch(String url, Path to) throws IOException {
+    /** The body when the address answers 200 with an image of at most 4 MB, else null (an HTML page included). */
+    static byte[] download(String url) {
         try {
             var client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.ALWAYS)
                     .connectTimeout(TIMEOUT).build();
             var reply = client.send(HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).build(),
                     HttpResponse.BodyHandlers.ofByteArray());
-            if (reply.statusCode() != 200 || reply.body().length > (4 << 20)) return false;
-            Files.createDirectories(to.getParent());
-            if (isPng(reply.body())) {
-                Files.write(to, reply.body());
-                return true;
-            }
-            return reencode(reply.body(), to);
+            var body = reply.body();
+            return reply.statusCode() == 200 && body.length <= MAX_BYTES && isImage(body) ? body : null;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return false;
-        } catch (java.net.http.HttpTimeoutException | java.net.ConnectException e) {
+            return null;
+        } catch (IOException | RuntimeException e) {
             System.err.println("[ProjIcon] " + e.getClass().getSimpleName() + ": " + url);
-            return false;
+            return null;
         }
+    }
+
+    /** Writes a PNG as it is, any other format re-encoded; false when it cannot be read as an image. */
+    static boolean write(byte[] body, Path to) throws IOException {
+        Files.createDirectories(to.getParent());
+        if (isPng(body)) {
+            Files.write(to, body);
+            return true;
+        }
+        return reencode(body, to);
+    }
+
+    /** By the first bytes, never by a file name or a content type. */
+    static boolean isImage(byte[] b) {
+        return isPng(b)
+                || b.length > 3 && b[0] == (byte) 0xFF && b[1] == (byte) 0xD8 && b[2] == (byte) 0xFF
+                || b.length > 4 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8'
+                || b.length > 2 && b[0] == 'B' && b[1] == 'M';
     }
 
     static boolean isPng(byte[] b) {
@@ -116,10 +187,14 @@ public final class ProjIcon {
 
     /** Any other image format, scaled to a SIZE square with AWT; the native exe has no AWT and skips these. */
     static boolean reencode(byte[] body, Path to) throws IOException {
-        var image = ImageIO.read(new java.io.ByteArrayInputStream(body));
-        if (image == null) return false;
-        ImageIO.write(square(image), "png", to.toFile());
-        return true;
+        try {
+            var image = ImageIO.read(new java.io.ByteArrayInputStream(body));
+            if (image == null) return false;
+            ImageIO.write(square(image), "png", to.toFile());
+            return true;
+        } catch (LinkageError e) {
+            return false;
+        }
     }
 
     /** Fitted into a SIZE square, centred, never stretched. */

@@ -33,6 +33,7 @@ import java.io.IOException;
              Main.BlockedCommand.class,
              Main.CctCommand.class,
              Main.WsCommand.class,
+             littlejlib.proj.cli.WorkspaceCli.class,
              Main.ConfigCommand.class,
              littlejlib.proj.cli.ShellCommands.ShellCmd.class,
              littlejlib.proj.cli.AotCommands.AotCmd.class,
@@ -786,6 +787,7 @@ public class Main implements Runnable {
                  littlejlib.proj.cli.PrpResumeCmd.class,
                  littlejlib.proj.cli.PrpPreCompactCmd.class,
                  littlejlib.proj.cli.PrpKeyCmd.class,
+                 littlejlib.proj.cli.PrpIconsCli.class,
                  littlejlib.proj.cli.PrpCommands.PromptCmd.class,
                  littlejlib.proj.cli.PrpCommands.LogsCmd.class,
                  littlejlib.proj.cli.PrpCommands.InstructionsCmd.class,
@@ -949,7 +951,7 @@ public class Main implements Runnable {
      * The non-code groups: {@code proj ws list|scan}. Query-backed like every other index question,
      * so it reaches the daemon when one is running and opens the database itself when none is.
      */
-    @Command(name = "ws", aliases = {"workspace"},
+    @Command(name = "ws",
              description = "Folders that carry PRPs, in the groups configured as 'plain' (list, scan)")
     static class WsCommand extends QueryBackedCommand {
         @picocli.CommandLine.Unmatched
@@ -1177,7 +1179,13 @@ public class Main implements Runnable {
             System.out.println("                   (--exe fclaude: which claude, by bare name from PATH)");
             System.out.println("  prp key [name]   This project's short name, so PRP 38 reads");
             System.out.println("                   billing-38 - a ticket id   --dir");
+            System.out.println("                   --icon-relpath/--icon-github/--icon-gdrive/--icon-url/--icon-clear");
+            System.out.println("  prp icons migrate   Old string icons of proj.json to icon objects   [dir...] --apply (dry run)");
             System.out.println("  prp dir          Print the prp folder these act on   --dir");
+            System.out.println();
+            System.out.println("Workspaces (wsinfo.json at the root of a base folder):");
+            System.out.println("  workspace init <dir> --kind coding|office|journal [--style logseq|obsidian] --name --short --icon-*");
+            System.out.println("  workspace list | show <dir> | icons refresh   every workspace and its icon cache");
             System.out.println();
             System.out.println("  term, t       Open your terminal in a directory   [dir] --which");
             System.out.println();
