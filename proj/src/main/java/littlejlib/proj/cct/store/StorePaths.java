@@ -3,7 +3,7 @@ package littlejlib.proj.cct.store;
 import module java.base;
 
 /**
- * Where the claude-code store is, and where this half of proj keeps its own files.
+ * Where this half of proj keeps its own files. The claude-code store it reads: {@link littlejlib.proj.claude.ClaudeHomes}.
  * <p>
  * The app home moved here from {@code ~/xyz-jphil/ccsearchconv} when this became part of proj: one
  * organisation, one project, one settings folder. The INDEX is under proj's cache folder (cct/db/Db).
@@ -11,24 +11,6 @@ import module java.base;
 public final class StorePaths {
 
     private StorePaths() {}
-
-    public static Path userHome() { return Path.of(System.getProperty("user.home")); }
-
-    public static Path claudeHome() { return userHome().resolve(".claude"); }
-
-    public static Path projectsDir() { return claudeHome().resolve("projects"); }
-
-    public static Path historyFile() { return claudeHome().resolve("history.jsonl"); }
-
-    public static Path fileHistoryDir() { return claudeHome().resolve("file-history"); }
-
-    public static Path sessionEnvDir() { return claudeHome().resolve("session-env"); }
-
-    public static Path tasksDir() { return claudeHome().resolve("tasks"); }
-
-    public static Path sessionsDir() { return claudeHome().resolve("sessions"); }
-
-    public static Path claudeJson() { return userHome().resolve(".claude.json"); }
 
     public static Path tempRoot() {
         var local = System.getenv("LOCALAPPDATA");

@@ -3,6 +3,7 @@ package littlejlib.proj.cct.cli;
 import module java.base;
 
 import picocli.CommandLine.*;
+import littlejlib.proj.claude.ClaudeHomes;
 import littlejlib.proj.cct.action.*;
 import littlejlib.proj.cct.db.Db;
 import littlejlib.proj.prp.AgentExe;
@@ -50,7 +51,7 @@ public final class ResumeCmd implements Callable<Integer> {
         var db = Db.get();
         try {
             var found = Sessions.byPrefix(db.db(), session);
-            if (found.isEmpty()) { Out.note("no session matches " + session); return 1; }
+            if (found.isEmpty()) { Out.note("no session matches " + session + "; " + ClaudeHomes.searched()); return 1; }
             if (found.size() > 1) {
                 Out.note("%d sessions start with that prefix; be more specific", found.size());
                 for (var s : found) Out.note("  %s  %s", s.sessionId(), Out.oneLine(s.aiTitle(), 60));

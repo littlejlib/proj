@@ -2,6 +2,7 @@ package littlejlib.proj.daemon;
 
 import littlejlib.proj.Settings;
 import littlejlib.proj.SettingsManager;
+import littlejlib.proj.claude.ClaudeHomes;
 import littlejlib.proj.scanner.ProjectWatcher;
 import littlejlib.proj.ui.JavaFXManager;
 import littlejlib.proj.ui.PickerHost;
@@ -144,7 +145,7 @@ public class Server {
         }
 
         synchronized (lock) {
-            return switch (verb) {
+            return ClaudeHomes.asCaller(request.claudeConfigDir, () -> switch (verb) {
                 case "open", "o", "" -> openPicker(request.args != null && request.args.size() > 1
                         ? request.args.get(1) : null);
                 // The main menu, for the same reason as the picker and one more. The picker it
@@ -153,7 +154,7 @@ public class Server {
                 // window, which is free here and costs a cold toolkit start anywhere else.
                 case "menu" -> MenuService.serve(request, tray::note, this::openPicker);
                 default -> Response.error(2, "the daemon does not serve '" + verb + "' yet");
-            };
+            });
         }
     }
 

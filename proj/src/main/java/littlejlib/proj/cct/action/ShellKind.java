@@ -2,6 +2,8 @@ package littlejlib.proj.cct.action;
 
 import module java.base;
 
+import littlejlib.proj.claude.ClaudeHomes;
+
 /**
  * How to say "go there, then run this" in each shell the user actually has open.
  * <p>
@@ -34,6 +36,9 @@ public enum ShellKind {
 
     public static ShellKind preferred() { return windows() ? CMD : BASH; }
 
+    /** The shell a generated script, or a line typed into the user's terminal, is written for. */
+    public static ShellKind script() { return windows() ? CMD_STRICT : BASH; }
+
     public ShellKind next() { return values()[(ordinal() + 1) % values().length]; }
 
     public String cd(String dir) {
@@ -41,6 +46,16 @@ public enum ShellKind {
             case CMD, CMD_STRICT -> "cd /d \"" + dir + "\"";
             case POWERSHELL -> "cd \"" + dir + "\"";
             case BASH -> "cd \"" + posix(dir) + "\"";
+        };
+    }
+
+    /** {@code command} run with that Claude home; unchanged for null. Without it claude looks in its usual home and finds nothing. */
+    public String in(Path home, String command) {
+        if (home == null) return command;
+        return switch (this) {
+            case CMD, CMD_STRICT -> "set \"" + ClaudeHomes.ENV + "=" + home + "\"" + join + command;
+            case POWERSHELL -> "$env:" + ClaudeHomes.ENV + "='" + home + "'" + join + command;
+            case BASH -> ClaudeHomes.ENV + "='" + home + "' " + command;
         };
     }
 

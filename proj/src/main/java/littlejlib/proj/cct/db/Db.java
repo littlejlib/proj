@@ -16,7 +16,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.function.Supplier;
 
 /**
- * The transcript index: files under {@code cache/transcripts}, a cache of {@code ~/.claude/projects}
+ * The transcript index: files under {@code cache/transcripts}, a cache of the {@code projects} folder of every Claude home
  * that may be deleted and rebuilt. Any process may read it; indexing is one process at a time.
  */
 public final class Db implements Closeable {

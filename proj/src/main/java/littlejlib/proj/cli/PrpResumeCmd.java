@@ -151,7 +151,7 @@ public class PrpResumeCmd implements Runnable {
         if (dryRun) {
             PrpCommands.OUT.println("directory  " + plan.projectDir());
             PrpCommands.OUT.println("tab        " + chosen.tabName());
-            PrpCommands.OUT.println("command    " + plan.command());
+            PrpCommands.OUT.println("command    " + plan.anywhere());
             return;
         }
 
@@ -161,9 +161,9 @@ public class PrpResumeCmd implements Runnable {
             case QUEUED -> PrpCommands.ERR.println("resuming in this terminal - --new-terminal "
                     + "opens a tab instead");
             case RAN -> PrpCommands.OUT.println("resumed in " + plan.projectDir()
-                    + ":  " + plan.command());
+                    + ":  " + plan.anywhere());
             case OPENED_ONLY -> {
-                PrpCommands.OUT.println(plan.command());
+                PrpCommands.OUT.println(plan.anywhere());
                 PrpCommands.ERR.println(littlejlib.proj.terminal.RunOutcome.OPENED_ONLY.note());
             }
             case FAILED -> {
@@ -196,7 +196,7 @@ public class PrpResumeCmd implements Runnable {
         var project = littlejlib.proj.prp.AgentLauncher.projectRootOf(prpFile);
         var id = remember.isBlank() ? latestSessionOf(project) : remember.trim();
         if (id == null) {
-            PrpCommands.ERR.println("no claude-code session recorded for " + project);
+            PrpCommands.ERR.println("no claude-code session recorded for " + project + "; " + littlejlib.proj.claude.ClaudeHomes.searched());
             System.exit(5);
             return;
         }

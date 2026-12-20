@@ -1,6 +1,7 @@
 package littlejlib.proj.prp;
 
 import littlejlib.proj.cct.export.*;
+import littlejlib.proj.claude.ClaudeHomes;
 import littlejlib.proj.track.RecallSource;
 import littlejlib.proj.track.Session;
 
@@ -76,7 +77,7 @@ public final class PrpLogExport {
         var found = SessionRead.sessionsOfDirectory(cwd);
         if (found.isEmpty())
             throw new IllegalStateException("no claude-code session recorded for " + cwd
-                    + " - if this is a new directory there is nothing to export yet");
+                    + " - if this is a new directory there is nothing to export yet; " + ClaudeHomes.searched());
         return found.get(0);
     }
 

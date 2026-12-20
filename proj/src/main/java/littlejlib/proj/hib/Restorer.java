@@ -3,14 +3,18 @@ package littlejlib.proj.hib;
 import module java.base;
 
 import littlejlib.proj.Settings;
+import littlejlib.proj.cct.action.ShellKind;
 import littlejlib.proj.cct.export.SessionRead;
+import littlejlib.proj.claude.ClaudeHomes;
+import littlejlib.proj.prp.AgentExe;
 import littlejlib.proj.prp.PrpPrompt;
 import littlejlib.proj.terminal.RunOutcome;
 import littlejlib.proj.terminal.TerminalRunner;
 
 /**
  * A new tab in the conversation's folder running {@code claude --resume <id> --name "<name>"}, in the
- * permission mode the conversation last had - never a wider one taken from settings.
+ * permission mode the conversation last had - never a wider one taken from settings - and with
+ * CLAUDE_CONFIG_DIR set when its transcript is in another Claude home than {@code ~/.claude}.
  */
 public final class Restorer {
 
@@ -37,7 +41,8 @@ public final class Restorer {
         if ("bypassPermissions".equals(mode)) line.append(' ').append(PrpPrompt.SKIP_PERMISSIONS);
         else if (mode != null && !mode.isBlank() && !"default".equals(mode)) line.append(" --permission-mode ").append(mode);
         if (r.name() != null && !r.name().isBlank()) line.append(" --name \"").append(r.name()).append('"');
-        return line.toString();
+        var home = AgentExe.isDefault(exe) ? ClaudeHomes.toSet(transcript(r).orElse(null)) : null;
+        return ShellKind.script().in(home, line.toString());
     }
 
     /** claude-code prunes old transcripts; without one, --resume has nothing to resume and the log is all there is. */

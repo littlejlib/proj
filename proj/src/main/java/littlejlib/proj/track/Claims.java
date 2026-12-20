@@ -1,5 +1,7 @@
 package littlejlib.proj.track;
 
+import littlejlib.proj.cct.export.SessionRead;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -80,20 +82,15 @@ public final class Claims {
         return out;
     }
 
-    /** Finds a Claude Code transcript by session id under {@code ~/.claude/projects}. */
+    /** Finds a Claude Code transcript by session id, in any Claude home. */
     static final class Transcripts {
         static Instant lastWrite(String session) {
-            if (session == null || session.isBlank()) return null;
-            var root = Path.of(System.getProperty("user.home"), ".claude", "projects");
-            try (var dirs = Files.list(root)) {
-                for (var d : (Iterable<Path>) dirs::iterator) {
-                    var f = d.resolve(session + ".jsonl");
-                    if (Files.isRegularFile(f)) return Files.getLastModifiedTime(f).toInstant();
-                }
+            var copies = SessionRead.copies(session);
+            try {
+                return copies.isEmpty() ? null : Files.getLastModifiedTime(copies.getFirst()).toInstant();
             } catch (IOException e) {
                 return null;
             }
-            return null;
         }
     }
 }

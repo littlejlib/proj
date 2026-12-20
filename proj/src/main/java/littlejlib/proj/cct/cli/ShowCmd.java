@@ -3,6 +3,7 @@ package littlejlib.proj.cct.cli;
 import module java.base;
 
 import picocli.CommandLine.*;
+import littlejlib.proj.claude.ClaudeHomes;
 import littlejlib.proj.cct.action.*;
 import littlejlib.proj.cct.db.Db;
 import littlejlib.proj.cct.search.SearchService;
@@ -27,7 +28,7 @@ public final class ShowCmd implements Callable<Integer> {
         var db = Db.get();
         try {
             var found = Sessions.byPrefix(db.db(), session);
-            if (found.isEmpty()) { Out.line("no session matches " + session); return 1; }
+            if (found.isEmpty()) { Out.line("no session matches " + session); Out.note(ClaudeHomes.searched()); return 1; }
             if (found.size() > 1) { ambiguous(found); return 2; }
             print(new SearchService(db.db()), found.get(0));
             return 0;

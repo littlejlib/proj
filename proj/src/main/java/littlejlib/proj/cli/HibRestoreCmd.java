@@ -73,7 +73,7 @@ public final class HibRestoreCmd implements Runnable {
         }
         if (!Restorer.transcriptExists(r)) {
             ERR.println("the transcript of " + r.label() + " is gone (claude-code prunes old ones), so it "
-                    + "cannot be resumed. Its log is " + r.logFile());
+                    + "cannot be resumed. Its log is " + r.logFile() + "\n" + littlejlib.proj.claude.ClaudeHomes.searched());
             System.exit(5);
             return;
         }

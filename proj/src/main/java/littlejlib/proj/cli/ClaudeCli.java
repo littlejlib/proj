@@ -13,7 +13,8 @@ import java.nio.file.Path;
 @Command(name = "claude", mixinStandardHelpOptions = true,
         description = {"proj's place in Claude Code: ~/.claude/proj.md (imported by one @proj.md line in ~/.claude/CLAUDE.md)",
                 "and a SessionStart hook that points a session at `proj prp guide` when its folder has a prp/ folder.",
-                "Everything about PRPs is in `proj prp guide`; this only tells a new session that proj exists."},
+                "Everything about PRPs is in `proj prp guide`; this only tells a new session that proj exists.",
+                "With CLAUDE_CONFIG_DIR set, that folder takes the place of ~/.claude in all of this."},
         subcommands = {ClaudeCli.Install.class, ClaudeCli.Status.class, ClaudeCli.Hook.class})
 public class ClaudeCli implements Runnable {
 

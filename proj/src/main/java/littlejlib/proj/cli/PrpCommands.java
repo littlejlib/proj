@@ -532,7 +532,7 @@ public final class PrpCommands {
         private Path oneSession(String idOrPrefix) {
             var found = littlejlib.proj.cct.export.SessionRead.byId(idOrPrefix);
             if (found.isEmpty()) {
-                ERR.println("no session matches " + idOrPrefix);
+                ERR.println("no session matches " + idOrPrefix + "; " + littlejlib.proj.claude.ClaudeHomes.searched());
                 System.exit(4);
                 return null;
             }
@@ -542,8 +542,15 @@ public final class PrpCommands {
                 System.exit(2);
                 return null;
             }
+            sayWhichCopy(found.get(0));
             return found.get(0);
         }
+    }
+
+    /** A session copied or moved between folders: which of its files is read must not be a surprise. */
+    static void sayWhichCopy(Path file) {
+        var copies = littlejlib.proj.cct.export.SessionRead.copies(littlejlib.proj.cct.export.SessionRead.sessionIdOf(file));
+        if (copies.size() > 1) ERR.println("this session has " + copies.size() + " transcripts; reading the one written last, " + file);
     }
 
     /**
@@ -585,7 +592,7 @@ public final class PrpCommands {
             var project = target.getParent() == null ? target : target.getParent();
             try {
                 var sessions = pickSessions(project, entry);
-                if (sessions.isEmpty()) { ERR.println("no session found to collect from"); System.exit(4); }
+                if (sessions.isEmpty()) { ERR.println("no session found to collect from; " + littlejlib.proj.claude.ClaudeHomes.searched()); System.exit(4); }
                 // Our own blocks are cut out first, or the second run would find the instructions it
                 // wrote itself and conclude there was nothing new.
                 var prpText = PrpFileEdit.withoutBlocks(Files.readString(entry.getMainFile()));
@@ -605,6 +612,7 @@ public final class PrpCommands {
                     ERR.println(found.size() + " sessions start with that prefix; be more specific");
                     System.exit(2);
                 }
+                found.forEach(PrpCommands::sayWhichCopy);
                 return found;
             }
             if (allSessions) return PrpInstructions.sessionsFor(project, entry.getIndex());

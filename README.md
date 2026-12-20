@@ -33,7 +33,7 @@ Update with `proj update`, remove with `proj uninstall`. Your settings, index an
 - `proj list`, `find`, `info`, `deps`, `where`, `impact`, `blocked` answer the same questions without a window (`--json` for scripts): which project provides this artifact, what breaks if this one changes, which projects cannot publish until a local dependency is released.
 - `proj prp new "<name>"` creates the next numbered PRP in a project, `proj prp list` and `proj prp status <n>` read them, `proj prp recall <n>` tells an agent where a PRP stands, `proj prp agent <n>` opens a terminal at the project and starts a coding agent on it.
 - `proj prp guide` prints the PRP convention. Every PRP file starts with a front matter whose `conventions` line tells an agent to run it first, so the agent works the same way in every project.
-- `proj cct` indexes your Claude Code conversations so you can search them, and `proj prp logs` ties a conversation to its PRP.
+- `proj cct` indexes your Claude Code conversations so you can search them, and `proj prp logs` ties a conversation to its PRP. It reads `~/.claude` and, when `CLAUDE_CONFIG_DIR` is set, that folder; if you use Claude Code with more folders, name them once: `proj config add claudeHomes "D:\claude-homes\*"` (a `*` at the end means every one in there).
 
 More in [the PRP convention](https://littlejlib.github.io/proj/) and in `proj --help`. A longer example of one instruction split into several PRPs is in [docs/worked-example.md](docs/worked-example.md).
 

@@ -25,6 +25,7 @@ public class Settings {
     private List<Organization> organizations;
     private String prpTemplateSrc; // URL or local path to PRP template file
     private List<String> prpGuide = new java.util.ArrayList<>(); // guide sources after the copy inside proj, in order: "extend:<source>" / "replace:<source>" (see prp.GuideSource); empty = just the bundled guide
+    private List<String> claudeHomes = new java.util.ArrayList<>(); // further Claude Code folders, besides ~/.claude and CLAUDE_CONFIG_DIR; see claude.ClaudeHomes
     private String statusTemplate;
     private List<String> pickerColumnOrder;   // PickerColumn ids, left to right; empty means the built-in order
     private List<String> pickerHiddenColumns; // PickerColumn ids to start hidden; empty means each column's default
@@ -304,6 +305,14 @@ public class Settings {
 
     public void setPrpGuide(List<String> prpGuide) {
         this.prpGuide = prpGuide == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(prpGuide);
+    }
+
+    public List<String> getClaudeHomes() {
+        return claudeHomes;
+    }
+
+    public void setClaudeHomes(List<String> claudeHomes) {
+        this.claudeHomes = claudeHomes == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(claudeHomes);
     }
 
     public String getPrpTemplateSrc() {

@@ -161,7 +161,7 @@ public final class ConfigCommands {
     @Command(name = "add", description = "Append to a list setting, e.g. codebase.auxiliary")
     public static class AddCmd implements Runnable {
 
-        @Parameters(index = "0", description = "List key: codebase.primary, codebase.mirror, codebase.auxiliary")
+        @Parameters(index = "0", description = "List key: codebase.primary, codebase.mirror, codebase.auxiliary, prpGuide, claudeHomes")
         String key;
 
         @Parameters(index = "1..*", arity = "1..*", description = "Values to append")
@@ -172,7 +172,7 @@ public final class ConfigCommands {
             var settings = load();
             if (!SettingsCodec.addTo(settings, key, values)) {
                 ERR.println(key + " is not a list setting. Use 'proj config set' for a single value, "
-                        + "or one of codebase.primary / codebase.mirror / codebase.auxiliary");
+                        + "or one of codebase.primary / codebase.mirror / codebase.auxiliary / prpGuide / claudeHomes");
                 System.exit(4);
                 return;
             }

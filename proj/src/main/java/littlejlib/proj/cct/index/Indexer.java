@@ -36,7 +36,7 @@ public final class Indexer {
             if (done % 10 == 0 || done == files.size())
                 progress.accept("indexed " + done + "/" + files.size());
         }
-        report.orphansDropped(dropOrphans(db, sessions, files));
+        report.orphansDropped(dropOrphans(db, sessions, files, opts.force()));
         db.sessions().replaceAll(sessions.values());
         progress.accept("indexing projects");
         report.projects(ProjectIndexer.run(db, sessions.values()));
@@ -56,19 +56,25 @@ public final class Indexer {
         return out;
     }
 
-    private static int dropOrphans(Db db, Map<String, SessionDoc> sessions, List<SessionFile> files) {
+    private static int dropOrphans(Db db, Map<String, SessionDoc> sessions, List<SessionFile> files, boolean force) {
         var live = new HashSet<String>();
         for (var f : files) live.add(f.sessionId());
         var gone = new ArrayList<String>();
         for (var s : sessions.values()) {
             if (n(s.transcriptMissing())) continue;
-            if (!live.contains(s.sessionId())) gone.add(s.sessionId());
+            if (live.contains(s.sessionId()) || !force && inAnotherHome(s)) continue;
+            gone.add(s.sessionId());
         }
         for (var id : gone) {
             db.turns().drop(id);
             sessions.remove(id);
         }
         return gone.size();
+    }
+
+    /** Indexed by a process whose CLAUDE_CONFIG_DIR this one does not have: its file is still there, so it stays. */
+    private static boolean inAnotherHome(SessionDoc s) {
+        return s.filePath() != null && !s.filePath().isBlank() && Files.isRegularFile(Path.of(s.filePath()));
     }
 
     /** Turn files with no session doc: left by a pass that died before saving its docs. */

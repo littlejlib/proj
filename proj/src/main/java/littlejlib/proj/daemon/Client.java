@@ -1,5 +1,7 @@
 package littlejlib.proj.daemon;
 
+import littlejlib.proj.claude.ClaudeHomes;
+
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.InetAddress;
@@ -52,7 +54,7 @@ public final class Client {
             socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), info.port), CONNECT_TIMEOUT_MS);
             socket.setSoTimeout(READ_TIMEOUT_MS);
             Protocol.write(socket.getOutputStream(),
-                    new Request(Build.STAMP, System.getProperty("user.dir"), args));
+                    new Request(Build.STAMP, System.getProperty("user.dir"), ClaudeHomes.configDir(), args));
             return Protocol.readResponse(socket.getInputStream());
         }
     }

@@ -17,10 +17,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * proj's own place in Claude Code, the way jacli has its own: {@code ~/.claude/proj.md} (written from a
- * bundled text, imported by one {@code @proj.md} line in {@code ~/.claude/CLAUDE.md}) and a SessionStart
- * hook in {@code ~/.claude/settings.json} that points a session at {@code proj prp guide} when its folder
- * has a {@code prp/} folder. Nothing else in those files is touched.
+ * proj's own place in Claude Code, the way jacli has its own: {@code proj.md} in the Claude home (written from a
+ * bundled text, imported by one {@code @proj.md} line in its {@code CLAUDE.md}) and a SessionStart
+ * hook in its {@code settings.json} that points a session at {@code proj prp guide} when its folder
+ * has a {@code prp/} folder. Nothing else in those files is touched. The home is the caller's one,
+ * CLAUDE_CONFIG_DIR or {@code ~/.claude}; other homes on the machine are never written to.
  */
 public final class ClaudeSetup {
 
@@ -32,10 +33,14 @@ public final class ClaudeSetup {
 
     static final Gson PRETTY = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    static Path home = Path.of(System.getProperty("user.home"), ".claude");
+    static Path home = ClaudeHomes.own();
 
     public static Path dir() {
         return home;
+    }
+
+    static String shown(String file) {
+        return ClaudeHomes.same(home, ClaudeHomes.standard()) ? "~/.claude/" + file : home.resolve(file).toString();
     }
 
     public static String text() throws IOException {
@@ -49,10 +54,10 @@ public final class ClaudeSetup {
     public static List<String> status() throws IOException {
         var out = new ArrayList<String>();
         var md = home.resolve("proj.md");
-        if (!Files.isRegularFile(md)) out.add("~/.claude/proj.md is missing");
-        else if (!Files.readString(md, StandardCharsets.UTF_8).equals(text())) out.add("~/.claude/proj.md is out of date");
-        if (!imported()) out.add("~/.claude/CLAUDE.md does not import @proj.md");
-        if (!hooked()) out.add("~/.claude/settings.json has no SessionStart hook for proj");
+        if (!Files.isRegularFile(md)) out.add(shown("proj.md") + " is missing");
+        else if (!Files.readString(md, StandardCharsets.UTF_8).equals(text())) out.add(shown("proj.md") + " is out of date");
+        if (!imported()) out.add(shown("CLAUDE.md") + " does not import @proj.md");
+        if (!hooked()) out.add(shown("settings.json") + " has no SessionStart hook for proj");
         return out;
     }
 
@@ -62,35 +67,35 @@ public final class ClaudeSetup {
         var md = home.resolve("proj.md");
         if (!Files.isRegularFile(md) || !Files.readString(md, StandardCharsets.UTF_8).equals(text())) {
             Files.writeString(md, text(), StandardCharsets.UTF_8);
-            done.add("wrote ~/.claude/proj.md");
+            done.add("wrote " + shown("proj.md"));
         }
         if (!imported()) {
             var claude = home.resolve("CLAUDE.md");
             var was = Files.isRegularFile(claude) ? Files.readString(claude, StandardCharsets.UTF_8) : "";
             backup(claude);
             Files.writeString(claude, was + (was.isEmpty() || was.endsWith("\n") ? "" : "\n") + IMPORT + "\n", StandardCharsets.UTF_8);
-            done.add("added " + IMPORT + " to ~/.claude/CLAUDE.md");
+            done.add("added " + IMPORT + " to " + shown("CLAUDE.md"));
         }
         if (!hooked()) {
             editSettings(true);
-            done.add("added the SessionStart hook to ~/.claude/settings.json");
+            done.add("added the SessionStart hook to " + shown("settings.json"));
         }
         return done;
     }
 
     public static List<String> uninstall() throws IOException {
         var done = new ArrayList<String>();
-        if (Files.deleteIfExists(home.resolve("proj.md"))) done.add("removed ~/.claude/proj.md");
+        if (Files.deleteIfExists(home.resolve("proj.md"))) done.add("removed " + shown("proj.md"));
         if (imported()) {
             var claude = home.resolve("CLAUDE.md");
             backup(claude);
             var kept = Files.readAllLines(claude, StandardCharsets.UTF_8).stream().filter(l -> !l.strip().equals(IMPORT)).toList();
             Files.writeString(claude, kept.isEmpty() ? "" : String.join("\n", kept) + "\n", StandardCharsets.UTF_8);
-            done.add("removed " + IMPORT + " from ~/.claude/CLAUDE.md");
+            done.add("removed " + IMPORT + " from " + shown("CLAUDE.md"));
         }
         if (hooked()) {
             editSettings(false);
-            done.add("removed the SessionStart hook from ~/.claude/settings.json");
+            done.add("removed the SessionStart hook from " + shown("settings.json"));
         }
         return done;
     }

@@ -8,15 +8,17 @@ import littlejlib.proj.cct.store.*;
 
 import static littlejlib.proj.cct.Num.*;
 
-/** One ProjectDoc per folder under {@code ~/.claude/projects}, rebuilt whole on every pass. */
+/** One ProjectDoc per project folder name, over every Claude home, rebuilt whole on every pass. */
 public final class ProjectIndexer {
 
     private ProjectIndexer() {}
 
     public static int run(Db db, Collection<SessionDoc> sessions) {
         var rows = new ArrayList<ProjectDoc>();
-        for (var dir : StoreScanner.projectDirs()) {
-            var stats = FolderStats.of(dir);
+        var folders = StoreScanner.projectDirs().stream()
+            .collect(Collectors.groupingBy(d -> d.getFileName().toString(), LinkedHashMap::new, Collectors.toList()));
+        for (var dirs : folders.values()) {
+            var stats = FolderStats.of(dirs);
             var cwd = resolveCwd(sessions, stats.encoded());
             rows.add(new ProjectDoc()
                 .encoded(stats.encoded())

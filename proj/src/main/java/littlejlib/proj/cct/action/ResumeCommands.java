@@ -3,6 +3,8 @@ package littlejlib.proj.cct.action;
 import module java.base;
 
 import littlejlib.proj.cct.model.SessionDoc;
+import littlejlib.proj.claude.ClaudeHomes;
+import littlejlib.proj.prp.AgentExe;
 import littlejlib.proj.prp.PrpPrompt;
 
 public final class ResumeCommands {
@@ -35,9 +37,16 @@ public final class ResumeCommands {
         if (!flag.isEmpty()) tail.append(' ').append(flag);
         if (fork) tail.append(" --fork-session");
         if (skip) tail.append(' ').append(SKIP);
+        var run = shell.in(home(s, exe), tail.toString());
         var cwd = s.cwd();
-        if (cwd == null || cwd.isBlank()) return tail.toString();
-        return shell.cd(cwd) + shell.join + tail;
+        if (cwd == null || cwd.isBlank()) return run;
+        return shell.cd(cwd) + shell.join + run;
+    }
+
+    /** The Claude home to set for the command, null when there is none to set or another program brings its own. */
+    static Path home(SessionDoc s, String exe) {
+        return AgentExe.isDefault(exe) && s.filePath() != null && !s.filePath().isBlank()
+            ? ClaudeHomes.toSet(Path.of(s.filePath())) : null;
     }
 
     /**

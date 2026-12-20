@@ -43,6 +43,7 @@ public final class SettingsCodec {
             PRP_GUIDE = "prpGuide",
             PRP_GUIDE_LEGACY = "prpGuideSrc",   // one string, read as one replace entry; no longer written
             STATUS_TEMPLATE = "statusTemplate",
+            CLAUDE_HOMES = "claudeHomes",
             CODEBASE = "codebase",
             IDE = "ide",
             TERMINAL = "terminal",
@@ -80,6 +81,7 @@ public final class SettingsCodec {
             guide.add("replace:" + oldGuide.strip());
         }
         s.setPrpGuide(guide);
+        s.setClaudeHomes(cleaned(Toml.list(map, CLAUDE_HOMES)));
 
         var template = Toml.str(map, PRP_TEMPLATE);
         if (template != null && !template.isBlank()) s.setPrpTemplateSrc(template);
@@ -205,7 +207,7 @@ public final class SettingsCodec {
     public static boolean isListKey(String key) {
         return key != null && (key.startsWith(CODEBASE + ".")
                 || (key.startsWith(GROUP + ".") && key.endsWith(".paths"))
-                || PRP_GUIDE.equals(key)
+                || PRP_GUIDE.equals(key) || CLAUDE_HOMES.equals(key)
                 || PICKER_COLUMN_ORDER.equals(key) || PICKER_COLUMNS_HIDDEN.equals(key));
     }
 
@@ -296,6 +298,10 @@ public final class SettingsCodec {
             }
             case PRP_GUIDE -> {
                 s.setPrpGuide(cleaned(values));
+                return true;
+            }
+            case CLAUDE_HOMES -> {
+                s.setClaudeHomes(cleaned(values));
                 return true;
             }
             case PRP_GUIDE_LEGACY -> {
@@ -454,7 +460,7 @@ public final class SettingsCodec {
             }
             // Empty is meaningful here: it restores the built-in order and the built-in visibility
             // rather than leaving the picker with no columns.
-            case PICKER_COLUMN_ORDER, PICKER_COLUMNS_HIDDEN, PRP_GUIDE -> { return set(s, key, List.of()); }
+            case PICKER_COLUMN_ORDER, PICKER_COLUMNS_HIDDEN, PRP_GUIDE, CLAUDE_HOMES -> { return set(s, key, List.of()); }
             default -> { }
         }
 
@@ -524,8 +530,8 @@ public final class SettingsCodec {
             return set(s, key, list);
         }
 
-        if (PRP_GUIDE.equals(key)) {
-            var list = new ArrayList<>(s.getPrpGuide());
+        if (PRP_GUIDE.equals(key) || CLAUDE_HOMES.equals(key)) {
+            var list = new ArrayList<>(PRP_GUIDE.equals(key) ? s.getPrpGuide() : s.getClaudeHomes());
             for (var v : cleaned(values)) if (!list.contains(v)) list.add(v);
             return set(s, key, list);
         }
@@ -560,8 +566,8 @@ public final class SettingsCodec {
             return dropped;
         }
 
-        if (PRP_GUIDE.equals(key)) {
-            var list = new ArrayList<>(s.getPrpGuide());
+        if (PRP_GUIDE.equals(key) || CLAUDE_HOMES.equals(key)) {
+            var list = new ArrayList<>(PRP_GUIDE.equals(key) ? s.getPrpGuide() : s.getClaudeHomes());
             var dropped = list.removeAll(cleaned(values));
             set(s, key, list);
             return dropped;
@@ -740,6 +746,15 @@ public final class SettingsCodec {
         out.append("# in ~/littlejlib/proj/githubcache and refreshed after a day or by `proj prp guide --refresh`.\n");
         out.append("# Empty means just the copy inside proj. Example: ['extend:git@github.com:acme/prompts.git#main:prp/team.md']\n");
         out.append(Toml.line(Toml.dotted(PRP_GUIDE), s.getPrpGuide() == null ? List.of() : s.getPrpGuide())).append('\n');
+        out.append('\n');
+
+        out.append("# ---- Claude Code homes ------------------------------------------------------\n");
+        out.append("# Claude Code keeps its conversations in ~/.claude, or in the folder CLAUDE_CONFIG_DIR names when\n");
+        out.append("# that is set. proj always looks in both. Name here any further folder used that way, so that its\n");
+        out.append("# conversations are found from everywhere: logs, recall, search, the running ones. An entry ending\n");
+        out.append("# in \\* (or /*) means every folder in it that has a projects folder.\n");
+        out.append("# Example: ['D:\\claude-work', 'D:\\claude-homes\\*']\n");
+        out.append(Toml.line(Toml.dotted(CLAUDE_HOMES), s.getClaudeHomes())).append('\n');
         out.append('\n');
 
         out.append("# ---- organisations ----------------------------------------------------------\n");

@@ -3,6 +3,7 @@ package littlejlib.proj.hib;
 import module java.base;
 
 import littlejlib.proj.cct.export.*;
+import littlejlib.proj.claude.ClaudeHomes;
 import littlejlib.proj.prp.PrpEntry;
 import littlejlib.proj.prp.PrpLogExport;
 
@@ -32,7 +33,7 @@ public final class Hibernator {
             return Outcome.refused(REFUSED_BUSY, s.label() + " is busy (mid-turn). --force to hibernate it anyway.");
         var transcript = s.transcript();
         if (transcript == null)
-            return Outcome.refused(NO_TRANSCRIPT, "no transcript found for " + s.label() + " in " + s.cwd());
+            return Outcome.refused(NO_TRANSCRIPT, "no transcript found for " + s.label() + " in " + s.cwd() + "; " + ClaudeHomes.searched());
         var pick = prpWanted != null ? given(prpWanted, s) : SessionPrp.pick(s, transcript);
         if (prpWanted != null && pick == null)
             return Outcome.refused(REFUSED_NO_PRP, "--prp " + prpWanted + ": no such PRP (a PRP file, or a number in " + s.cwd() + "\\prp)");

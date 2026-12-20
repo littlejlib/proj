@@ -4,16 +4,16 @@ import module java.base;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import littlejlib.proj.cct.export.SessionRead;
+import littlejlib.proj.claude.ClaudeHomes;
 
 /**
- * The claude-code conversations running now, from claude-code's registry {@code ~/.claude/sessions/<pid>.json}.
+ * The claude-code conversations running now, from the registry in every Claude home, {@code sessions/<pid>.json}.
  * A registry file outlives its process, so only entries whose pid is a live claude are kept.
  */
 public final class LiveSessions {
 
     private LiveSessions() { }
 
-    static final Path REGISTRY = Path.of(System.getProperty("user.home"), ".claude", "sessions");
     static final Set<String>
             SHELLS = Set.of("cmd.exe", "powershell.exe", "pwsh.exe", "bash.exe", "sh.exe"),
             TERMINALS = Set.of("tabby.exe", "windowsterminal.exe", "openconsole.exe", "conhost.exe",
@@ -21,13 +21,16 @@ public final class LiveSessions {
     static final ObjectMapper JSON = new ObjectMapper();
 
     public static List<LiveSession> all() {
-        var out = new ArrayList<LiveSession>();
-        try (var files = Files.list(REGISTRY)) {
-            files.filter(f -> f.getFileName().toString().endsWith(".json"))
-                    .map(LiveSessions::read).filter(Objects::nonNull).forEach(out::add);
-        } catch (IOException e) {
-            return out;
+        var byPid = new LinkedHashMap<Long, LiveSession>();
+        for (var registry : ClaudeHomes.each(ClaudeHomes.SESSIONS)) {
+            try (var files = Files.list(registry)) {
+                files.filter(f -> f.getFileName().toString().endsWith(".json"))
+                        .map(LiveSessions::read).filter(Objects::nonNull).forEach(s -> byPid.putIfAbsent(s.pid(), s));
+            } catch (IOException | UncheckedIOException e) {
+                // a registry that cannot be read does not hide the others
+            }
         }
+        var out = new ArrayList<>(byPid.values());
         out.sort(Comparator.comparingLong((LiveSession s) -> s.updatedAt() == null ? 0 : s.updatedAt()));
         return out;
     }

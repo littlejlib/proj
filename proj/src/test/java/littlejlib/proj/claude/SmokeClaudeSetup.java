@@ -5,7 +5,7 @@ import com.google.gson.JsonParser;
 import java.nio.file.Files;
 
 /**
- * proj's place in Claude Code, on a fake ~/.claude in a temp folder: install adds only proj's pieces,
+ * proj's place in Claude Code, on a fake Claude home in a temp folder: install adds only proj's pieces,
  * a second install changes nothing, undo leaves everything else as it was.
  *
  * mvn test-compile exec:java -Dexec.mainClass="littlejlib.proj.claude.SmokeClaudeSetup" -Dexec.classpathScope=test
@@ -34,7 +34,7 @@ public class SmokeClaudeSetup {
         check(Files.readString(home.resolve("proj.md")).contains("proj prp guide"), "proj.md written");
 
         Files.writeString(home.resolve("proj.md"), "old text");
-        check(ClaudeSetup.status().equals(java.util.List.of("~/.claude/proj.md is out of date")), "stale text noticed");
+        check(ClaudeSetup.status().equals(java.util.List.of(home.resolve("proj.md") + " is out of date")), "stale text noticed");
         check(ClaudeSetup.install().size() == 1, "only the text refreshed");
 
         check(ClaudeSetup.uninstall().size() == 3, "three things removed");

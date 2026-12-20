@@ -28,6 +28,7 @@ public class SmokeSettingsToml {
         s.setAgentCommand("myagent %FLAGS% --prp \"%PRP_ABS%\" \"%PROMPT%\"");
         s.setPrpTemplateSrc("https://example.invalid/PRPTemplate.md");
         s.setStatusTemplate("PRP Number: %index%\nPRP Name: %name%\nStatus: IN PROGRESS\n\n## Notes\n");
+        s.setClaudeHomes(List.of("D:\\claude work", "D:\\claude-homes\\*"));
         s.setPrpGuide(List.of("extend:https://example.invalid/guide.md", "replace:bundled",
                 "extend:git@example.invalid:acme/prompts.git#main:prp/team.md"));
 
@@ -67,6 +68,11 @@ public class SmokeSettingsToml {
         eq("prpTemplateSrc", s.getPrpTemplateSrc(), back.getPrpTemplateSrc());
         eq("statusTemplate", s.getStatusTemplate(), back.getStatusTemplate());
         eq("prpGuide list", s.getPrpGuide(), back.getPrpGuide());
+        eq("claudeHomes list", s.getClaudeHomes(), back.getClaudeHomes());
+        SettingsCodec.addTo(back, "claudeHomes", List.of("/srv/claude", "D:\\claude work"));
+        eq("addTo claudeHomes, each once", 3, back.getClaudeHomes().size());
+        SettingsCodec.removeFrom(back, "claudeHomes", List.of("/srv/claude"));
+        eq("removeFrom claudeHomes", s.getClaudeHomes(), back.getClaudeHomes());
         eq("prpGuide key written", true, toml.contains("prpGuide = ['extend:https://example.invalid/guide.md'"));
         eq("old prpGuideSrc string reads as one replace entry", List.of("replace:https://example.invalid/old.md"),
                 SettingsCodec.read("prpGuideSrc = 'https://example.invalid/old.md'\n").getPrpGuide());

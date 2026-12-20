@@ -1,5 +1,6 @@
 package littlejlib.proj.cli;
 
+import littlejlib.proj.claude.ClaudeHomes;
 import littlejlib.proj.track.Budget;
 import littlejlib.proj.track.Conversation;
 import littlejlib.proj.track.MetaFile;
@@ -52,8 +53,9 @@ public class PrpRecallCmd implements Runnable {
             }
             var statusShare = Math.max(500, budget / 10);
             var b = new Budget(PrpCommands.OUT, statusShare);
+            var notes = Timeline.read(prpDir, entry.getIndex());
             Views.timeline(b, entry, TrackCli.uuid(entry), MetaFile.read(prpDir, entry.getIndex()),
-                    Timeline.read(prpDir, entry.getIndex()), false, PrpRefs.of(prpDir));
+                    notes, false, PrpRefs.of(prpDir));
             b.end();
             var open = Waiting.open(prpDir, TrackCli.uuid(entry));
             if (!open.isEmpty()) {
@@ -65,9 +67,13 @@ public class PrpRecallCmd implements Runnable {
             }
             var source = RecallSource.pick(all, current, session);
             if (source == null) {
-                PrpCommands.OUT.println("(no earlier session of this PRP found" + (all.isEmpty() ? "" : "; only this one") + ")");
+                PrpCommands.OUT.println("(no earlier session of this PRP found" + (all.isEmpty() ? "" : "; only this one")
+                        + "; " + ClaudeHomes.searched() + ")");
                 return;
             }
+            var lost = session != null ? null : RecallSource.lostSince(notes, all, source.sessionId(), current);
+            if (lost != null) PrpCommands.OUT.println("(session " + lost + " wrote to this PRP later, but its transcript was not found; "
+                    + ClaudeHomes.searched() + ")");
             var c = Conversation.read(source.file());
             PrpCommands.OUT.println();
             PrpCommands.OUT.println("# previous session " + source.sessionId() + "  " + Now.shown(c.first()) + " to " + Now.shown(c.last())

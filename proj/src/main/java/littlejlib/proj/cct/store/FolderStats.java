@@ -6,12 +6,15 @@ public final class FolderStats {
 
     private FolderStats() {}
 
-    public static ProjectFolder of(Path dir) {
-        var f = new ProjectFolder().encoded(dir.getFileName().toString()).path(dir.toString());
-        try (var walk = Files.walk(dir)) {
-            walk.filter(Files::isRegularFile).forEach(p -> account(f, dir, p));
-        } catch (IOException e) {
-            // an unreadable subtree yields partial stats rather than no stats
+    /** @param dirs one project's folders, of the same name, one per Claude home that has it */
+    public static ProjectFolder of(List<Path> dirs) {
+        var f = new ProjectFolder().encoded(dirs.getFirst().getFileName().toString()).path(dirs.getFirst().toString());
+        for (var dir : dirs) {
+            try (var walk = Files.walk(dir)) {
+                walk.filter(Files::isRegularFile).forEach(p -> account(f, dir, p));
+            } catch (IOException e) {
+                // an unreadable subtree yields partial stats rather than no stats
+            }
         }
         return f;
     }

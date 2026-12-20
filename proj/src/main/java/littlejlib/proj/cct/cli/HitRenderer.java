@@ -5,6 +5,7 @@ import module java.base;
 import littlejlib.proj.cct.action.ResumeCommands;
 import littlejlib.proj.cct.search.*;
 import littlejlib.proj.cct.store.Timestamps;
+import littlejlib.proj.claude.ClaudeHomes;
 
 import static littlejlib.proj.cct.Num.*;
 
@@ -13,7 +14,7 @@ public final class HitRenderer {
     private HitRenderer() {}
 
     public static void render(List<SearchHit> hits, boolean withResume) {
-        if (hits.isEmpty()) { Out.line("no sessions matched"); return; }
+        if (hits.isEmpty()) { Out.line("no sessions matched"); Out.note(ClaudeHomes.searched()); return; }
         var i = 0;
         for (var h : hits) {
             i++;

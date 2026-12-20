@@ -74,16 +74,19 @@ public final class RecallSource {
         }
     }
 
+    /** The transcript of a whole session id, the copy written last when there are several, or null. */
     public static Path transcript(String id) {
-        var found = SessionRead.byId(id).stream().filter(p -> p.getFileName().toString().equals(id + ".jsonl")).toList();
-        return found.stream().max(Comparator.comparingLong(p -> size(p))).orElse(null);
+        return SessionRead.copies(id).stream().findFirst().orElse(null);
     }
 
-    static long size(Path p) {
-        try {
-            return Files.size(p);
-        } catch (IOException e) {
-            return 0;
+    /** The session that wrote to the timeline after {@code recalled} and has no transcript here any more, or null. */
+    public static String lostSince(List<Note> notes, List<Source> found, String recalled, String current) {
+        for (var i = notes.size() - 1; i >= 0; i--) {
+            var id = notes.get(i).session();
+            if (id == null || id.isBlank() || id.equals(current)) continue;
+            if (id.equals(recalled)) return null;
+            if (found.stream().noneMatch(s -> s.sessionId().equals(id))) return id;
         }
+        return null;
     }
 }

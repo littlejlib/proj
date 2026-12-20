@@ -28,16 +28,21 @@ public final class SessionIndexer {
     public IndexOutcome index(SessionFile f) {
         var prior = sessions.get(f.sessionId());
         if (unchanged(f, prior)) return IndexOutcome.UNCHANGED;
-        var tail = !opts.force() && prior != null && f.sizeBytes() > n(prior.indexedSize());
+        var tail = !opts.force() && sameFile(f, prior) && f.sizeBytes() > n(prior.indexedSize());
         var doc = tail ? prior : blank(f);
         if (!tail) db.turns().drop(f.sessionId());
         return consume(f, doc, tail ? n(doc.indexedOffset()) : 0L, tail);
     }
 
     private boolean unchanged(SessionFile f, SessionDoc prior) {
-        return !opts.force() && prior != null
+        return !opts.force() && sameFile(f, prior)
             && n(prior.indexedSize()) == f.sizeBytes()
             && n(prior.indexedMtime()) == f.lastModified();
+    }
+
+    /** Another copy of the session can be the newer one now, and an offset into the old file means nothing in it. */
+    private static boolean sameFile(SessionFile f, SessionDoc prior) {
+        return prior != null && f.path().equals(prior.filePath());
     }
 
     private IndexOutcome consume(SessionFile f, SessionDoc doc, long from, boolean tail) {

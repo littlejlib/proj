@@ -2,24 +2,37 @@ package littlejlib.proj.cct.store;
 
 import module java.base;
 
+import littlejlib.proj.claude.ClaudeHomes;
+
 public final class StoreScanner {
 
     private StoreScanner() {}
 
+    /** The project folders of every Claude home. A project worked on from two homes has a folder of one name in each. */
     public static List<Path> projectDirs() {
-        var root = StorePaths.projectsDir();
-        if (!Files.isDirectory(root)) return List.of();
-        try (var s = Files.list(root)) {
-            return s.filter(Files::isDirectory).sorted().toList();
-        } catch (IOException e) {
-            return List.of();
+        var out = new ArrayList<Path>();
+        for (var root : ClaudeHomes.each(ClaudeHomes.PROJECTS)) {
+            try (var s = Files.list(root)) {
+                out.addAll(s.filter(Files::isDirectory).sorted().toList());
+            } catch (IOException | UncheckedIOException e) {
+                // a home that cannot be listed does not hide the others
+            }
         }
+        return out;
     }
 
     public static List<SessionFile> scan() {
         var out = new ArrayList<SessionFile>();
         for (var dir : projectDirs()) collectProject(dir, out);
-        return out;
+        return newestCopies(out);
+    }
+
+    /** A session copied or moved between folders has several files; only the one written last counts. */
+    static List<SessionFile> newestCopies(List<SessionFile> files) {
+        var out = new LinkedHashMap<String, SessionFile>();
+        for (var f : files)
+            out.merge(f.parentSessionId() + "/" + f.sessionId(), f, (a, b) -> b.lastModified() > a.lastModified() ? b : a);
+        return List.copyOf(out.values());
     }
 
     public static List<SessionFile> scanProject(Path dir) {

@@ -5,6 +5,7 @@ import module java.base;
 import littlejlib.proj.cct.index.*;
 import littlejlib.proj.cct.model.*;
 import littlejlib.proj.cct.store.*;
+import littlejlib.proj.claude.ClaudeHomes;
 
 /**
  * One session read straight off disk, with no database in the way.
@@ -68,30 +69,48 @@ public final class SessionRead {
     }
 
     /**
-     * The session that ran in this directory, most recent first.
+     * The sessions that ran in this directory, over every Claude home, most recent first.
      * <p>
      * Found through the encoded folder name, which is the one direction of that mapping that is
      * safe: encoding a path is deterministic, DECODING one is not - every non-alphanumeric character
      * becomes the same dash, so a folder name cannot be turned back into a path. Nothing here tries.
      */
     public static List<Path> sessionsOfDirectory(Path cwd) {
-        var dir = StorePaths.projectsDir().resolve(PathKey.encode(cwd.toAbsolutePath().toString()));
-        if (!Files.isDirectory(dir)) return List.of();
-        try (var s = Files.list(dir)) {
-            return s.filter(Files::isRegularFile)
-                .filter(p -> p.getFileName().toString().endsWith(".jsonl"))
-                .sorted(Comparator.comparingLong(SessionRead::modified).reversed())
-                .toList();
-        } catch (IOException e) {
-            return List.of();
+        var folder = PathKey.encode(cwd.toAbsolutePath().toString());
+        var files = new ArrayList<Path>();
+        for (var projects : ClaudeHomes.each(ClaudeHomes.PROJECTS)) {
+            var dir = projects.resolve(folder);
+            if (!Files.isDirectory(dir)) continue;
+            try (var s = Files.list(dir)) {
+                s.filter(p -> p.getFileName().toString().endsWith(".jsonl")).filter(Files::isRegularFile).forEach(files::add);
+            } catch (IOException | UncheckedIOException e) {
+                // a folder that cannot be listed does not hide the others
+            }
         }
+        var seen = new HashSet<String>();
+        return newestFirst(files).stream().filter(p -> seen.add(sessionIdOf(p))).toList();
     }
 
-    /** A session by id or by any unambiguous prefix, across every project folder. */
+    /** Every copy of one session's transcript, over all homes and project folders, the one written last first. */
+    public static List<Path> copies(String id) {
+        if (id == null || !id.matches("[A-Za-z0-9_-]+")) return List.of();
+        return newestFirst(StoreScanner.projectDirs().stream().map(d -> d.resolve(id + ".jsonl")).filter(Files::isRegularFile).toList());
+    }
+
+    /** Dated once, before sorting: the file of a running session changes while it is looked at. */
+    static List<Path> newestFirst(List<Path> files) {
+        record Dated(Path file, long at) { }
+        return files.stream().map(f -> new Dated(f, modified(f)))
+            .sorted(Comparator.comparingLong(Dated::at).reversed()).map(Dated::file).toList();
+    }
+
+    /** A session by id or by any unambiguous prefix, across every home. One file per session, the one written last. */
     public static List<Path> byId(String idOrPrefix) {
         var out = new ArrayList<Path>();
         if (idOrPrefix == null || idOrPrefix.isBlank()) return out;
-        var want = idOrPrefix.toLowerCase(Locale.ROOT);
+        var want = idOrPrefix.strip().toLowerCase(Locale.ROOT);
+        var whole = copies(want);
+        if (!whole.isEmpty()) return List.of(whole.getFirst());
         for (var f : StoreScanner.scan()) {
             if (Boolean.TRUE.equals(f.subagent())) continue;
             if (f.sessionId() != null && f.sessionId().toLowerCase(Locale.ROOT).startsWith(want))
