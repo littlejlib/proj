@@ -11,6 +11,15 @@ public final class Native {
         return System.getProperty("org.graalvm.nativeimage.imagecode") != null;
     }
 
+    /**
+     * Is this native image the shared library a jr launcher runs ({@code jr_main}), rather than a standalone exe?
+     * Then jr brings the exe, install, update and uninstall, the arguments go to {@code main} untouched (no GraalVM
+     * runtime options such as -Xmx or -D), and the process is the launcher's. Set by the entry point in JrEntry.
+     */
+    public static boolean hostedByJr() {
+        return image() && "true".equals(System.getProperty("proj.jr.hosted"));
+    }
+
     public static Path exe() {
         return ProcessHandle.current().info().command().map(Path::of).orElse(null);
     }

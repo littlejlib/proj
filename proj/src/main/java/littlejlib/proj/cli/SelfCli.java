@@ -48,7 +48,7 @@ public final class SelfCli {
         }
 
         int update() {
-            if (Native.image()) return NativeUpdate.run(false, SelfCli::stopDaemon);
+            if (Native.image() && !Native.hostedByJr()) return NativeUpdate.run(false, SelfCli::stopDaemon);
             var check = Updater.check();
             if (check.status() == UpdateResult.Status.NEWER) stopDaemon();
             var r = check.status() == UpdateResult.Status.NEWER ? Updater.update() : check;
@@ -66,7 +66,7 @@ public final class SelfCli {
 
         int uninstall() {
             stopDaemon();
-            var self = Native.image() ? Native.exe() : null;
+            var self = Native.image() && !Native.hostedByJr() ? Native.exe() : null;
             var r = Install.uninstall("proj", m -> { if (!isOwnAside(m, self)) System.out.println(m); });
             var problems = r.problems().stream().filter(p -> !isOwnAside(p, self)).toList();
             problems.forEach(p -> System.err.println("proj: " + p));

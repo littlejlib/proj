@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * Finds a PRP on this machine by uuid, ticket (key-NN), number or words, across every group proj knows.
  * The cache ({@code prp-global.jsonl} in proj's folder) is rebuilt when older than --max-age, when asked,
- * or when a uuid's cached location no longer holds it (the PRP moved or was renamed).
+ * or when the query is a uuid and its cached location no longer holds it (the PRP moved or was renamed).
  */
 @Command(name = "find", description = "Find a PRP anywhere: by uuid (or its first 6+ symbols), key-NN, number, or words")
 public class PrpFindCmd implements Runnable {
@@ -54,7 +54,8 @@ public class PrpFindCmd implements Runnable {
             var age = GlobalIndex.ageMinutes();
             var all = fresh(rescan || roots != null || age == Long.MAX_VALUE || (maxAge >= 0 && age > maxAge));
             var hits = q.isEmpty() ? List.<GlobalLine>of() : GlobalFind.find(all, q);
-            if (!q.isEmpty() && !hits.isEmpty() && hits.stream().anyMatch(h -> !GlobalFind.stillThere(h)))
+            // Only an id is looked up where it lives now. Opening every hit of a number or a word took minutes: many are on a network drive.
+            if (hits.size() == 1 && GlobalFind.isUuid(q) && GlobalFind.gone(hits.getFirst()))
                 hits = GlobalFind.find(all = fresh(true), q);
             if (openOnly) hits = hits.stream().filter(h -> !"closed".equals(h.state()) && !"cancelled".equals(h.state())).toList();
             if (q.isEmpty()) {
@@ -68,6 +69,7 @@ public class PrpFindCmd implements Runnable {
 
     List<GlobalLine> fresh(boolean rebuild) throws java.io.IOException {
         if (!rebuild) return GlobalIndex.read();
+        PrpCommands.ERR.println("walking the project folders to rebuild the PRP cache; network drives can take minutes...");
         var extra = new ArrayList<GlobalIndex.Root>();
         if (roots != null) for (var r : roots) extra.add(new GlobalIndex.Root(r, depth));
         return GlobalIndex.rebuild(extra);

@@ -98,9 +98,9 @@ public class SmokePrpNumbers {
         Files.writeString(prp.resolve("0001ZZ-01.logs.md"), "x");
         check("0001ZZ-02.logs.md".equals(PrpLogs.nextName(prp, "0001")), "next log serial");
         check("0001".equals(PrpPrompt.indexOf(a.file())) && PrpCreator.subFileFor(prp, "0001", 1, "notes").getFileName().toString().equals("000102-notes.md"), "indexOf, sub-file");
-        check(TabName.derive(a.file(), "acme").equals("acme-1-first-new"), "short tab name: " + TabName.derive(a.file(), "acme"));
+        check(TabName.derive(a.file(), "acme").equals("acme-1-first"), "short tab name: " + TabName.derive(a.file(), "acme"));
         Files.writeString(prp.resolve("001000-big.md"), "x");
-        check(TabName.derive(a.file(), "acme").equals("acme-01-first-new"), "two symbols once needed: " + TabName.derive(a.file(), "acme"));
+        check(TabName.derive(a.file(), "acme").equals("acme-01-first"), "two symbols once needed: " + TabName.derive(a.file(), "acme"));
         check(TabName.projectPartOf("acme-01-first", "0001").equals("acme") && TabName.projectPartOf("acme-1-first", "0001").equals("acme"), "projectPartOf");
         var list = PrpCreator.list(prp).stream().map(PrpEntry::getIndex).toList();
         check(list.equals(List.of("0001", "0002", "000A", "0010")), "scanner, README ignored: " + list);

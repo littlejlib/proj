@@ -1,7 +1,8 @@
 # Builds proj.exe as a GraalVM native image (one exe, no JVM, no jar) on a clean Windows runner from public repositories
 # alone, tests it on a profile nothing has installed into, and leaves the exe as an artifact. It publishes nothing and
 # needs no secrets; it is separate from release.yml, which still builds the jr launchers.
-# Also reports the size (plain and UPX-packed) and uploads GraalVM's build report, which says where the bytes are.
+# CI AUDIT (see guidelines.ci-actions.md): purpose = the clean-machine proof of proj.exe; trigger = push to native-** or
+# by hand; estimated 4 min (the 2 Dec run of 7 min 18 s minus the UPX comparison and the CLI-only experiment, 2026-12-14; not yet re-run).
 name: native
 
 on:
@@ -16,6 +17,7 @@ on:
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: proj
@@ -31,13 +33,6 @@ jobs:
       - name: build the native exe
         shell: cmd
         run: mvn -B -ntp -Pnative -DskipTests -Dnative.optimization=${{ github.event.inputs.optimization || 's' }} package
-      - name: size
-        shell: pwsh
-        run: |
-          $mb = { param($f) '{0:N1} MB' -f ((Get-Item $f).Length / 1MB) }
-          $line = "proj.exe: " + (& $mb target/proj.exe)
-          $line
-          "### size`n$line" >> $env:GITHUB_STEP_SUMMARY
       - name: the exe carries its icon and version
         shell: pwsh
         run: |
@@ -80,80 +75,14 @@ jobs:
           rem the running exe removes itself a moment after it exits
           ping -n 8 127.0.0.1 >nul
           if exist "%LOCALAPPDATA%\Programs\proj" (dir "%LOCALAPPDATA%\Programs\proj" & exit /b 1)
-      - name: UPX-packed variant
-        # UPX shrinks the file but unpacks the whole exe into memory on every start, and unsigned packed exes are
-        # a favourite of antivirus heuristics: measured here, not assumed. Continues on failure: it is a comparison.
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          choco install upx -y --no-progress | Out-Null
-          Copy-Item target/proj.exe target/proj-upx.exe
-          upx --best --lzma target/proj-upx.exe
-          $exe = (Resolve-Path target/proj-upx.exe).Path
-          $plain = (Resolve-Path target/proj.exe).Path
-          $t = { param($e) (Measure-Command { & $e --init powershell | Out-Null }).TotalMilliseconds }
-          $row = 'proj-upx.exe: {0:N1} MB; `--init` start {1:N0} ms (plain exe {2:N0} ms)' -f ((Get-Item $exe).Length / 1MB), (& $t $exe), (& $t $plain)
-          $row
-          "### UPX`n$row" >> $env:GITHUB_STEP_SUMMARY
       - name: checksum
         shell: bash
         run: |
           cp target/proj.exe ../proj.exe
-          [ -f target/proj-upx.exe ] && cp target/proj-upx.exe ../proj-upx.exe || true
-          cp target/*build-report*.html ../ 2>/dev/null || true
-          (cd .. && sha256sum proj*.exe > SHA256SUMS && cat SHA256SUMS)
+          (cd .. && sha256sum proj.exe > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v5
         with:
           name: proj-native-windows
           path: |
             proj.exe
-            proj-upx.exe
             SHA256SUMS
-            *build-report*.html
-      - name: CLI-only experiment (the same build with JavaFX off the class path)
-        # Measures what a CLI-only exe would weigh. The UI commands are still compiled in but fail when run
-        # (their JavaFX classes are missing); everything else should work. Never blocks the main build.
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          $f = Get-ChildItem target/tmp -Filter 'native-image*.args' | Sort-Object LastWriteTime | Select-Object -Last 1
-          $a = @(Get-Content $f.FullName)
-          for ($i = 0; $i -lt $a.Count - 1; $i++) {
-            if ($a[$i] -eq '-cp') {
-              # proj's own classes come as the project jar; use the classes folder instead, so one class can be left out below
-              $classes = (Resolve-Path target/classes).Path -replace '\\', '\\'
-              $a[$i+1] = (($a[$i+1] -split ';') | Where-Object { $_ -notmatch 'javafx|jfx-static' } |
-                ForEach-Object { if ($_ -match 'littlejlib-proj-[^\\]*\.jar$') { $classes } else { $_ } }) -join ';'
-              "class path: " + (($a[$i+1] -split ';') | Select-Object -First 2)
-            }
-            if ($a[$i] -eq '-o') { $a[$i+1] = $a[$i+1] -replace 'proj$', 'proj-cli' }
-          }
-          $a | Set-Content target/cli.args
-          # the native-only substitute for exe icons names a JavaFX type; the CLI build has no icons to read
-          Remove-Item target/classes/littlejlib/proj/nativeimage/Target_ExeIcon*.class -ErrorAction SilentlyContinue
-          native-image '@target/cli.args' littlejlib.proj.Main
-          if ($LASTEXITCODE -ne 0) { Get-ChildItem target -Filter 'svm_err_*.md' | Select-Object -Last 1 | Get-Content -TotalCount 60 }
-          if ($LASTEXITCODE -ne 0) { "### CLI-only`nnative-image failed ($LASTEXITCODE)" >> $env:GITHUB_STEP_SUMMARY; exit 1 }
-          $exe = (Resolve-Path target/proj-cli.exe).Path
-          $home2 = Join-Path $env:RUNNER_TEMP 'cli-home'
-          New-Item -ItemType Directory -Force $home2 | Out-Null
-          $sw = [Diagnostics.Stopwatch]::StartNew(); & $exe --version; $ms = $sw.ElapsedMilliseconds
-          $checks = @()
-          foreach ($c in @(@('--version'), @('prp', 'guide'), @('scan'), @('list'), @('prp', 'new', '--help'), @('store', 'where'))) {
-            $out = & $exe "-Duser.home=$home2" @c 2>&1 | Out-String
-            $checks += ('{0}: exit {1}, {2} chars' -f ($c -join ' '), $LASTEXITCODE, $out.Length)
-          }
-          $row = 'proj-cli.exe: {0:N1} MB (full proj.exe {1:N1} MB); --version {2} ms' -f ((Get-Item $exe).Length / 1MB), ((Get-Item target/proj.exe).Length / 1MB), $ms
-          $row; $checks
-          "### CLI-only`n$row`n`n" + ($checks -join "`n`n") >> $env:GITHUB_STEP_SUMMARY
-          Copy-Item $exe ../proj-cli.exe
-          Get-ChildItem target -Filter '*proj-cli*build-report*.html' | Copy-Item -Destination ..
-      - uses: actions/upload-artifact@v5
-        if: always()
-        continue-on-error: true
-        with:
-          name: proj-cli-experiment
-          if-no-files-found: ignore
-          path: |
-            proj-cli.exe
-            *proj-cli*build-report*.html

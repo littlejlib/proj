@@ -10,6 +10,8 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
@@ -42,7 +44,7 @@ public final class GlobalFind {
 
     /** Only a hit counts: o and i read as 0 and 1, so almost any word is a valid start of an id. */
     static List<GlobalLine> uuid(List<GlobalLine> all, String q) {
-        if (q.contains(" ") || q.length() < MIN_UUID_PREFIX || !Base34.validPrefix(q)) return List.of();
+        if (!isUuid(q)) return List.of();
         var p = Base34.normalize(q);
         return all.stream().filter(l -> l.uuid() != null && !l.uuid().isEmpty() && l.uuid().startsWith(p)).toList();
     }
@@ -84,6 +86,25 @@ public final class GlobalFind {
                     .toLowerCase(Locale.ROOT).replace('_', ' ');
             return words.stream().allMatch(w -> hay.contains(w.replace('_', ' ')));
         }).toList();
+    }
+
+    static final long LOOK_MILLIS = 1500;
+
+    public static boolean isUuid(String q) {
+        return !q.contains(" ") && q.length() >= MIN_UUID_PREFIX && Base34.validPrefix(q);
+    }
+
+    /** True when the cached location was read in time and no longer holds that PRP. A drive that does not answer says nothing, so false. */
+    public static boolean gone(GlobalLine l) {
+        var there = new CompletableFuture<Boolean>();
+        Thread.ofPlatform().daemon().start(() -> {
+            try {
+                there.complete(stillThere(l));
+            } catch (RuntimeException e) {
+                there.complete(true);
+            }
+        });
+        return !there.completeOnTimeout(true, LOOK_MILLIS, TimeUnit.MILLISECONDS).join();
     }
 
     /** True when the cached location still holds that PRP: the file exists and carries the uuid. */

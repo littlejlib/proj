@@ -6,7 +6,7 @@ import littlejlib.proj.ui.MainMenuDialog;
 
 import java.io.IOException;
 
-@Command(name = "prj",
+@Command(name = "proj",
          description = "Project Build & Dev Tools - Command-line tool for managing development projects",
          version = "1.0",
          mixinStandardHelpOptions = false,
@@ -45,7 +45,7 @@ import java.io.IOException;
              littlejlib.proj.cli.StoreCmd.class,
              Main.HelpCommand.class
          },
-         footer = "%nRun 'prj' without arguments to use interactive menu mode.%n")
+         footer = "%nRun 'proj' without arguments to use interactive menu mode.%n")
 public class Main implements Runnable {
     @picocli.CommandLine.Option(names = {"--verbose", "-v", "--debug"}, description = "Enable verbose/debug output")
     private boolean verboseOpt = false;
@@ -287,7 +287,6 @@ public class Main implements Runnable {
     private static void printBanner() {
         System.out.println("========================================");
         System.out.println("  Project Build & Dev Tools");
-        System.out.println("  Version 1.0");
         System.out.println("========================================");
         System.out.println();
         System.out.flush();
@@ -1133,12 +1132,11 @@ public class Main implements Runnable {
             // Print header first to ensure visibility
             System.out.println("========================================");
             System.out.println("  Project Build & Dev Tools");
-            System.out.println("  Version 1.0");
             System.out.println("========================================");
             System.out.println();
 
             // Manually print simple help
-            System.out.println("Usage: prj [COMMAND]");
+            System.out.println("Usage: proj [COMMAND]");
             System.out.println();
             System.out.println("Commands:");
             System.out.println("Interactive:");

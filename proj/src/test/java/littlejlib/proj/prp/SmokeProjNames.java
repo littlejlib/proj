@@ -42,17 +42,20 @@ public class SmokeProjNames {
     }
 
     static void refusal() throws Exception {
+        var derived = project("zqderive");
+        PrpCreator.create(derived.resolve("prp"), "first one", null, null);
+        var d = ProjFile.read(derived);
+        check(d != null && d.alias3().equals("zqd") && d.alias4().equals("zqde") && d.name().startsWith("zqderive"),
+                "no names typed: all four derived from the folder name");
+        var tiny = Files.createTempDirectory("t").resolve("ab");
+        Files.createDirectories(tiny.resolve("prp"));
+        PrpCreator.create(tiny.resolve("prp"), "first one", null, null);
+        var short2 = ProjFile.read(tiny);
+        check(short2 != null && short2.alias3().length() == 3 && short2.alias4().length() == 4, "a two-letter folder name is padded, never refused");
+        check(ProjNames.freeAlias("ab", 3, k -> null).equals("abx"), "padded with x");
+        check(ProjNames.freeAlias("billing", 3, k -> k.equals("bil") ? "/other" : null).equals("bi2"), "an alias another project owns is numbered");
         var project = project("zqrefuse");
         var prp = project.resolve("prp");
-        try {
-            PrpCreator.create(prp, "first one", null, null);
-            check(false, "should refuse without names");
-        } catch (IllegalArgumentException e) {
-            var m = e.getMessage();
-            check(m.contains("--short") && m.contains("--alias3") && m.contains("--alias4") && m.contains("--full-name"), "message lists the four options");
-            check(m.contains("--alias3 zqr") && m.contains("--alias4 zqre"), "message suggests values from the folder name");
-        }
-        check(!Files.exists(ProjFile.file(project)) && noPrpFiles(prp), "nothing written on refusal");
         try {
             PrpCreator.create(prp, "first one", null, null, false, new ProjJson().name("zqrefuse").alias3("zqr").alias4("zq").longName("x"));
             check(false, "should refuse a bad alias4");

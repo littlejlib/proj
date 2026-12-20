@@ -229,8 +229,10 @@
     <!-- The cmdtools launcher(s), built by jr-maven-plugin with the config baked in (replaces the .jrc):
          mvn -Djrexe -Djr.installDir=<folder on PATH> package -->
     <profiles>
-        <!-- The GraalVM native exe (PRP 001U). Build with a script that sets the MSVC and GraalVM 25.4 environment
-             for that one process; -Dnative.optimization=b while iterating. JavaFX 27 is exactly what StaticFX's
+        <!-- The GraalVM native SHARED LIBRARY (proj.dll with jr_main), run by the jr launcher in its own process: never a
+             standalone exe (guidelines.jr-apps.md). Build with a script that sets the MSVC and GraalVM 25.4 environment
+             for that one process; -Dnative.optimization=b while iterating. Output: target/proj.dll. The launcher is then
+             built with -Djrexe -Djrnative -Djr.nativeDll=... (no -Pnative). JavaFX 27 is exactly what StaticFX's
              static libraries were built from, so the profile moves JavaFX off the jar's 25.0.2. -->
         <profile>
             <id>native</id>
@@ -263,6 +265,10 @@
                 </dependency>
             </dependencies>
             <build>
+                <!-- Its own jar name: the native build skips shade, so the plain jar it leaves is thin, and under the
+                     normal name it overwrote the full jar the live launcher runs (2026-12-14, every command then died
+                     with NoClassDefFoundError). -->
+                <finalName>${project.artifactId}-native</finalName>
                 <plugins>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
@@ -363,7 +369,7 @@
                         </executions>
                         <configuration>
                             <imageName>proj</imageName>
-                            <mainClass>${main.class}</mainClass>
+                            <sharedLibrary>true</sharedLibrary>
                             <metadataRepository><enabled>true</enabled></metadataRepository>
                             <buildArgs>
                                 <buildArg>-O${native.optimization}</buildArg>
@@ -378,7 +384,6 @@
                                 <buildArg>--initialize-at-run-time=org.wildfly.common.net.HostName</buildArg>
                                 <buildArg>--initialize-at-run-time=io.netty</buildArg>
                                 <buildArg>--features=littlejlib.proj.nativeimage.ProjReflectionFeature</buildArg>
-                                <buildArg>-H:NativeLinkerOption=${project.build.directory}/native-rc/proj.res</buildArg>
                             </buildArgs>
                         </configuration>
                     </plugin>
@@ -397,7 +402,7 @@
                     <plugin>
                         <groupId>io.github.jarrunner</groupId>
                         <artifactId>jr-maven-plugin</artifactId>
-                        <version>1.6.0</version>
+                        <version>1.8.0</version>
                         <executions>
                             <execution>
                                 <id>proj</id>
@@ -416,6 +421,31 @@
                                 </configuration>
                             </execution>
                         </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- Adds the GraalVM library to the launcher: mvn -Djrexe -Djrnative -Djr.nativeDll=<proj.dll> package.
+             Where the library comes from is the native profile (build-native), never built here. -->
+        <profile>
+            <id>jrnative</id>
+            <activation><property><name>jrnative</name></property></activation>
+            <properties>
+                <jr.nativeDll>${project.basedir}/build/native/proj.dll</jr.nativeDll>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>io.github.jarrunner</groupId>
+                        <artifactId>jr-maven-plugin</artifactId>
+                        <configuration>
+                            <nativeLibraries>
+                                <nativeLibrary>
+                                    <platform>windows-x86_64</platform>
+                                    <file>${jr.nativeDll}</file>
+                                </nativeLibrary>
+                            </nativeLibraries>
+                        </configuration>
                     </plugin>
                 </plugins>
             </build>

@@ -74,9 +74,9 @@ public final class PrpCommands {
         @Option(names = "--index", description = "Force a PRP number (07, A3) instead of taking the next free one")
         String index;
 
-        @Option(names = "--open", description = "Open the new file in the configured editor. Off by default, "
-                + "because the caller is usually a script that is about to write the file itself")
-        boolean open;
+        @Option(names = "--open", negatable = true, description = "Open the new file in the configured editor, or not. "
+                + "Default: opened when typed in a terminal, not for a script, --json or --agent")
+        Boolean open;
 
         @Option(names = {"--agent", "--claude"}, description = "Open a terminal at the PROJECT root "
                 + "running the coding agent with this PRP as its instruction")
@@ -97,7 +97,7 @@ public final class PrpCommands {
         boolean json;
 
         @Option(names = "--short", paramLabel = "<name>", description = "First PRP of a project with no prp/proj.json: "
-                + "the short name, the key of tickets")
+                + "the short name, the key of tickets (default: derived from the folder name)")
         String shortName;
 
         @Option(names = "--alias3", paramLabel = "<abc>", description = "Same: an alias of exactly 3 letters or digits")
@@ -143,7 +143,8 @@ public final class PrpCommands {
                     OUT.println(created.file());
                 }
 
-                if (open) {
+                if (open != null ? open : !json && !agent && littlejlib.proj.LaunchMode.stdinIsTerminal()
+                        && !littlejlib.proj.LaunchMode.stdoutCaptured()) {
                     littlejlib.proj.ui.PrpManagerActions
                             .openInEditor(created.file(), new SettingsManager().loadSettings());
                 }

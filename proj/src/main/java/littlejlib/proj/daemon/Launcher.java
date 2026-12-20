@@ -63,6 +63,9 @@ public final class Launcher {
     static final List<String> NATIVE_CAPS = List.of("-Xms16m", "-Xmx768m", "-Xmn48m");
 
     static List<String> command() throws java.io.IOException {
+        // The shared library a jr launcher runs: the daemon is that launcher again, and every argument reaches main,
+        // so no GraalVM runtime options (the heap is capped at build time, user.home is the same account's).
+        if (littlejlib.proj.util.Native.hostedByJr()) return List.of(littlejlib.proj.util.Native.exe().toString(), "--daemon");
         if (littlejlib.proj.util.Native.image()) {
             var self = new ArrayList<String>();
             self.add(littlejlib.proj.util.Native.exe().toString());

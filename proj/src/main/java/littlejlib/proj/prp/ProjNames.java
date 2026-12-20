@@ -8,8 +8,8 @@ import java.util.function.Function;
 
 /**
  * The four names of a project: short name, 3-letter alias, 4-letter alias, full name. A project with no
- * {@code prp/proj.json} gets none of them invented: its first PRP is refused until they are given.
- * Existing files without aliases keep working; only a hint is printed.
+ * {@code prp/proj.json} gets them derived from its folder name when its first PRP is created; any can be
+ * typed to override. Existing files without aliases keep working; only a hint is printed.
  */
 public final class ProjNames {
 
@@ -63,7 +63,9 @@ public final class ProjNames {
 
     /**
      * The gate of a project's first PRP. Does nothing when proj.json exists (or the folder is not a
-     * project's prp folder); otherwise the names must be complete and valid, or this refuses.
+     * project's prp folder). Otherwise every name the caller did not type is derived from the folder name
+     * ({@link #suggest}), padded when the folder name is short and changed when another project owns it. So this
+     * refuses only a name the caller typed. The user edits the names in the file afterwards.
      *
      * @return the normalized names to {@link #write} once the PRP exists, or null when none are needed
      * @throws IllegalArgumentException saying what to pass
@@ -71,10 +73,32 @@ public final class ProjNames {
     public static ProjJson gate(Path prpDir, ProjJson typed) {
         var project = projectOf(prpDir);
         if (project == null || !missing(project)) return null;
-        var given = typed == null ? new ProjJson() : typed;
-        var errors = check(given, k -> PrpSessions.keyOwner(k, project), true);
+        var t = typed == null ? new ProjJson() : typed;
+        var s = suggest(project);
+        Function<String, String> owner = k -> PrpSessions.keyOwner(k, project);
+        var given = new ProjJson()
+                .name(blank(t.name()) ? s.name() : t.name())
+                .alias3(blank(t.alias3()) ? freeAlias(s.name(), 3, owner) : t.alias3())
+                .alias4(blank(t.alias4()) ? freeAlias(s.name(), 4, owner) : t.alias4())
+                .longName(blank(t.longName()) ? or(blank(s.longName()) ? null : s.longName(), s.name()) : t.longName());
+        var errors = check(given, owner, true);
         if (!errors.isEmpty()) throw new IllegalArgumentException(refusal(project, errors));
-        return normalize(given);
+        var names = normalize(given);
+        if (blank(t.name()) || blank(t.alias3()) || blank(t.alias4()) || blank(t.longName()))
+            System.err.println("project names from the folder: " + names.name() + ", " + names.alias3() + ", "
+                    + names.alias4() + ", \"" + names.longName() + "\"; edit prp/proj.json to change them");
+        return names;
+    }
+
+    /** A valid alias of exactly {@code length} from a name: its first letters, padded with x, then numbered until no project owns it. */
+    static String freeAlias(String name, int length, Function<String, String> owner) {
+        var base = (name == null ? "" : name.toLowerCase().replaceAll("[^a-z0-9]", "")) + "x".repeat(length);
+        var alias = base.substring(0, length);
+        for (int i = 2; i < 100 && owner.apply(alias) != null; i++) {
+            var n = String.valueOf(i);
+            alias = base.substring(0, length - n.length()) + n;
+        }
+        return alias;
     }
 
     /** Writes proj.json with a new uuid and the names {@link #gate} returned; no-op for null. */
