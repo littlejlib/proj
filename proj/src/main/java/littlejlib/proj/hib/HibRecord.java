@@ -19,6 +19,7 @@ public final class HibRecord extends HibRecord_A {
     String version;
     String terminal;
     String permissionMode;  // the transcript's last one, reproduced on restore
+    String claudeHome;      // CLAUDE_CONFIG_DIR the conversation ran with, null for ~/.claude; restored with it, whatever folder its transcript is found in
     Long hibernatedAt;
     Long restoredAt;
     Long lastActivity;

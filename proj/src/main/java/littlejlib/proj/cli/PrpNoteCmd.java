@@ -37,6 +37,7 @@ public class PrpNoteCmd implements Runnable {
         TrackCli.run(() -> {
             var prpDir = PrpCommands.prpDir(dir);
             var entry = PrpCommands.resolve(prpDir, index);
+            PrpCommands.sayProject(prpDir);
             var n = Timeline.add(prpDir, entry.getIndex(), TrackCli.uuid(entry), kind, String.join(" ", text), refs,
                     Session.current(session));
             littlejlib.proj.prp.PrpHead.onWork(entry.getMainFile(), n.kind());

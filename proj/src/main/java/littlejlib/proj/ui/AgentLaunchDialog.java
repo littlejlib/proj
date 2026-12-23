@@ -51,6 +51,10 @@ public final class AgentLaunchDialog {
 
     /** Built without being shown, so it can be photographed offscreen. See {@code SmokeAgentLaunch}. */
     public static Stage build(Path prpFile, Settings settings) {
+        return build(prpFile, settings, null, null);
+    }
+
+    public static Stage build(Path prpFile, Settings settings, String initialModel, String initialExe) {
         var terminals = TerminalRunner.choices(settings);
         var project = littlejlib.proj.prp.AgentLauncher.projectRootOf(prpFile);
 
@@ -107,6 +111,7 @@ public final class AgentLaunchDialog {
         modelNote.setStyle("-fx-font-size: 11; -fx-text-fill: #666;");
         var modelRow = new HBox(8, new Label("Model"), model, modelNote);
         modelRow.setAlignment(Pos.CENTER_LEFT);
+        if (initialModel != null) model.getEditor().setText(initialModel);
         java.util.function.Supplier<String> modelNow = () -> model.getEditor().getText().trim();
 
         // Which claude: an explicit override for this launch only (fclaude to offload to the free lane),
@@ -120,6 +125,7 @@ public final class AgentLaunchDialog {
         exeNote.setStyle("-fx-font-size: 11; -fx-text-fill: #666;");
         var exeRow = new HBox(8, new Label("Claude"), exe, exeNote);
         exeRow.setAlignment(Pos.CENTER_LEFT);
+        if (initialExe != null) exe.getEditor().setText(initialExe);
         java.util.function.Supplier<String> exeNow = () -> exe.getEditor().getText().trim();
 
         // What is wrong with the two choices above, or null. One answer for the preview and every action.

@@ -10,6 +10,7 @@ import littlejlib.proj.prp.AgentLauncher;
 import littlejlib.proj.prp.PrpCreator;
 import littlejlib.proj.prp.ProjJson;
 import littlejlib.proj.prp.ProjNames;
+import littlejlib.proj.prp.ProjectAbove;
 import littlejlib.proj.prp.PrpEntry;
 import littlejlib.proj.prp.PrpLogExport;
 import littlejlib.proj.prp.PrpLogs;
@@ -61,6 +62,18 @@ public final class PrpCommands {
                 ? resolved : PrpCreator.prpDirOf(resolved);
     }
 
+    /** Refuses to start a prp folder below an existing project. */
+    static void requireNoProjectAbove(Path prpDir) {
+        var above = ProjectAbove.of(prpDir);
+        if (above != null) throw new IllegalArgumentException(ProjectAbove.refusal(prpDir, above));
+    }
+
+    /** On stderr, so that a wrong place shows at once and stdout stays parseable. */
+    static void sayProject(Path prpDir) {
+        var project = ProjNames.projectOf(prpDir);
+        if (project != null) ERR.println("project " + ProjectAbove.name(project) + ": " + prpDir);
+    }
+
     @Command(name = "new", aliases = "create",
             description = "Create the next numbered PRP from the configured template")
     public static class NewCmd implements Runnable {
@@ -92,6 +105,9 @@ public final class PrpCommands {
 
         @Option(names = "--force", description = "Create it even though a PRP of that name already exists")
         boolean force;
+
+        @Option(names = "--here", description = "Make this folder a project of its own although a project above it already has PRPs")
+        boolean here;
 
         @Option(names = "--json", description = "JSON instead of plain text")
         boolean json;
@@ -126,9 +142,11 @@ public final class PrpCommands {
                     return;
                 }
                 exe = AgentExe.require(exe);
+                if (!here) requireNoProjectAbove(target);
                 var created = PrpCreator.create(target, String.join(" ", name), index,
                         new SettingsManager().loadSettings(), force,
                         new ProjJson().name(shortName).alias3(alias3).alias4(alias4).longName(fullName));
+                sayProject(target);
                 var hint = ProjNames.hint(target);
                 if (hint != null) ERR.println(hint);
 
@@ -183,10 +201,13 @@ public final class PrpCommands {
             var target = prpDir(dir);
             if (!Files.isDirectory(target)) {
                 ERR.println("no prp folder at " + target);
+                var above = ProjectAbove.of(target);
+                if (above != null) ERR.println("the project '" + ProjectAbove.name(above) + "' is above it: --dir " + above);
                 System.exit(4);
                 return;
             }
             try {
+                sayProject(target);
                 var rows = new ArrayList<Map<String, Object>>();
                 for (var p : PrpCreator.list(target)) {
                     if (openOnly && p.getStatus() != null
@@ -284,6 +305,10 @@ public final class PrpCommands {
         @Option(names = "--print", description = "Print what would run and exit, without opening a terminal")
         boolean dryRun;
 
+        @Option(names = "--ask", description = "Show only the launch window (terminal, tab name, model, claude), "
+                + "for another program to hand a PRP to: nothing starts until a button there is pressed")
+        boolean ask;
+
         @Option(names = "--item", split = ",", description = "Work items this agent is for: set to doing with its session before it starts (refused while a live item holds a resource they use)")
         List<Long> items;
 
@@ -301,6 +326,10 @@ public final class PrpCommands {
                 if (prp == null) {
                     ERR.println("no PRP " + index + " under " + PrpCreator.prpDirOf(project));
                     System.exit(4);
+                    return;
+                }
+                if (ask && !dryRun) {
+                    littlejlib.proj.ui.AgentStarter.ask(prp, new SettingsManager().loadSettings(), model, exe);
                     return;
                 }
                 if (dryRun) {

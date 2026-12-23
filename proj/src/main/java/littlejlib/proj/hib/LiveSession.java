@@ -12,6 +12,7 @@ public final class LiveSession extends LiveSession_A {
     Long pid;
     Long shellPid;          // the tab's shell, killed to close the tab; null when not under a terminal
     String terminal;
+    String home;            // CLAUDE_CONFIG_DIR the claude runs with; null for ~/.claude
     String sessionId;
     String cwd;
     String name;

@@ -25,7 +25,8 @@ public final class LiveSessions {
         for (var registry : ClaudeHomes.each(ClaudeHomes.SESSIONS)) {
             try (var files = Files.list(registry)) {
                 files.filter(f -> f.getFileName().toString().endsWith(".json"))
-                        .map(LiveSessions::read).filter(Objects::nonNull).forEach(s -> byPid.putIfAbsent(s.pid(), s));
+                        .map(LiveSessions::read).filter(Objects::nonNull)
+                        .forEach(s -> byPid.putIfAbsent(s.pid(), s.home(Optional.ofNullable(ClaudeHomes.forHome(registry.getParent())).map(Path::toString).orElse(null))));
             } catch (IOException | UncheckedIOException e) {
                 // a registry that cannot be read does not hide the others
             }

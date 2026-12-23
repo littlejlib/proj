@@ -48,6 +48,7 @@ public final class Hibernator {
         var r = new HibRecord().sessionId(s.sessionId()).name(s.name()).cwd(s.cwd())
                 .state(HibRecord.HIBERNATED).version(s.version()).terminal(s.terminal())
                 .permissionMode(Restorer.lastPermissionMode(transcript))
+                .claudeHome(s.home())
                 .hibernatedAt(System.currentTimeMillis()).lastActivity(s.updatedAt())
                 .humanTurns(stats.humanTurns()).workingSet(s.workingSet()).privateBytes(s.privateBytes());
         if (prp != null) r.prpFile(prp.getMainFile().toString()).prpIndex(prp.getIndex()).prpName(prp.getName());

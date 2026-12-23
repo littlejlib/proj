@@ -5,6 +5,7 @@ import littlejlib.proj.prp.PrpFiles;
 import module java.base;
 
 import com.google.gson.Gson;
+import littlejlib.proj.claude.ClaudeHomes;
 import littlejlib.proj.hib.*;
 import littlejlib.proj.prp.PrpEntry;
 
@@ -56,7 +57,8 @@ public final class PreCompactWorker {
     /** Recorded first: the worker may not outlive the hibernate it asks for. */
     static void park(PreCompactInput in, TabInfo tab, PrpEntry prp, String logFile, Path transcript) {
         var r = new HibRecord().sessionId(in.sessionId()).name(tab.claudeName()).cwd(in.cwd()).state(HibRecord.HIBERNATED)
-                .terminal("Tabs").hibernatedBy(HibRecord.BY_PRECOMPACT).hibernatedAt(System.currentTimeMillis())
+                .terminal("Tabs").hibernatedBy(HibRecord.BY_PRECOMPACT)
+                .claudeHome(Optional.ofNullable(ClaudeHomes.forHome(ClaudeHomes.own())).map(Path::toString).orElse(null)).hibernatedAt(System.currentTimeMillis())
                 .permissionMode(transcript == null ? null : Restorer.lastPermissionMode(transcript));
         if (prp != null) r.prpFile(prp.getMainFile().toString()).prpIndex(prp.getIndex()).prpName(prp.getName());
         if (logFile != null) r.logFile(logFile);

@@ -17,6 +17,20 @@ public final class BackgroundLaunch {
 
     private BackgroundLaunch() { }
 
+    private static final java.util.Queue<Thread> STARTED = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    /** Waits, at most half a minute each, for the launches started so far: for a process that exits after one. */
+    static void await() {
+        for (Thread t; (t = STARTED.poll()) != null; ) {
+            try {
+                t.join(30_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
     public static void run(Supplier<RunOutcome> launch, Consumer<RunOutcome> report) {
         var thread = new Thread(() -> {
             var outcome = RunOutcome.FAILED;
@@ -29,6 +43,7 @@ public final class BackgroundLaunch {
             Platform.runLater(() -> report.accept(result));
         }, "proj-launch");
         thread.setDaemon(true);
+        STARTED.add(thread);
         thread.start();
     }
 }

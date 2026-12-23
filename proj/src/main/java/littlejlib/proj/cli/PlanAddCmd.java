@@ -58,6 +58,7 @@ public class PlanAddCmd implements Runnable {
     public void run() {
         TrackCli.run(() -> {
             var prpDir = PrpCommands.prpDir(dir);
+            PrpCommands.requireNoProjectAbove(prpDir);
             var draft = new Item().session(Session.current(session));
             PlanCli.apply(draft, prpDir, type, null, String.join(" ", title), detail, prp, related, after, refs, owner, source, tag, uses);
             var added = Workplan.add(prpDir, draft);

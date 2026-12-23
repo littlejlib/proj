@@ -65,4 +65,32 @@ public final class AgentStarter {
     public static void start(Stage owner, Path prpFile, Settings settings) {
         AgentLaunchDialog.show(owner, prpFile, settings);
     }
+
+    /**
+     * The launch window on its own, with the model and claude filled in when given, then exit: for another program that
+     * wants the person asked. Returns after the window is closed and any launch it started has finished.
+     */
+    public static void ask(Path prpFile, Settings settings, String model, String exe) {
+        var closed = new java.util.concurrent.CountDownLatch(1);
+        JavaFXManager.getInstance().ensurePlatformInitialized();
+        javafx.application.Platform.runLater(() -> {
+            try {
+                var stage = AgentLaunchDialog.build(prpFile, settings, model, exe);
+                stage.setOnHidden(e -> closed.countDown());
+                stage.show();
+                stage.toFront();
+                stage.requestFocus();
+            } catch (RuntimeException e) {
+                e.printStackTrace();
+                closed.countDown();
+            }
+        });
+        try {
+            closed.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        BackgroundLaunch.await();
+        System.exit(0);
+    }
 }

@@ -41,7 +41,7 @@ public final class Restorer {
         if ("bypassPermissions".equals(mode)) line.append(' ').append(PrpPrompt.SKIP_PERMISSIONS);
         else if (mode != null && !mode.isBlank() && !"default".equals(mode)) line.append(" --permission-mode ").append(mode);
         if (r.name() != null && !r.name().isBlank()) line.append(" --name \"").append(r.name()).append('"');
-        var home = AgentExe.isDefault(exe) ? ClaudeHomes.toSet(transcript(r).orElse(null)) : null;
+        var home = !AgentExe.isDefault(exe) ? null : r.claudeHome() != null ? Path.of(r.claudeHome()) : ClaudeHomes.toSet(transcript(r).orElse(null));
         return ShellKind.script().in(home, line.toString());
     }
 

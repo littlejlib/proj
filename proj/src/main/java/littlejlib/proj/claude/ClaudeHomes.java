@@ -75,7 +75,11 @@ public final class ClaudeHomes {
 
     /** The same, but null for {@code ~/.claude}, which a Claude Code started without CLAUDE_CONFIG_DIR uses anyway. */
     public static Path toSet(Path transcript) {
-        var home = of(transcript);
+        return forHome(of(transcript));
+    }
+
+    /** The folder to put in CLAUDE_CONFIG_DIR to reach a session whose files are in {@code home}: null for ~/.claude. */
+    public static Path forHome(Path home) {
         return home == null || same(home, standard()) ? null : home;
     }
 
