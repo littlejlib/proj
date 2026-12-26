@@ -15,6 +15,7 @@ What you want                                    What to run
   todo <id> is not wanted any more                 proj prp plan set <id> -s dropped
   a todo that exists must wait for another         proj prp plan set <id> --after <other id>    of another project: --after exporter#5
   see what is open in this project                 proj prp plan list
+  see what your PRP gave away, and how far it is   proj prp plan sent
   see what waits for the user in all projects      proj prp plan list --everywhere --for-me
   record an answer or decision of the user         proj prp note <PRP> "Totals are rounded once" -k decision
   record that the user changed the scope           proj prp note <PRP> "Also for credit cards" -k scope
@@ -31,7 +32,7 @@ What you want                                    What to run
 
 All commands, and what else they can do (never guess an option: look at proj prp <command> --help first)
   recall        state, open todos and the last conversation of a PRP   --list its sessions
-  plan          the todo list: add, set, list, show, report, check, import   (proj prp plan --help)
+  plan          the todo list: add, set, list, show, sent, report, check, import, uuids   (proj prp plan --help)
   note          -k decision, scope, built, tested, confirmed, stalled, handover, closed   --ref <file with the details>
   status        a short look at a PRP   --all every note ever made
   set-status    new, in_progress, in_review, on_hold, blocked, closed, cancelled

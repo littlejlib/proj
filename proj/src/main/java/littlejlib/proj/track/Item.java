@@ -30,4 +30,10 @@ public final class Item extends Item_A {
     String created;
     String updated;
     String session;
+    /** Base34, like a PRP's; never changes (PRP 002G). */
+    String uuid;
+    /** PRP uuid of the sender, who stays accountable until the item is done. */
+    String from;
+    /** Uuid of the item this one came out of. */
+    String parent;
 }

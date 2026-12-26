@@ -11,7 +11,8 @@ import java.util.List;
 /** {@code proj prp plan}: the project's work items (prp/workplan.jsonl). */
 @Command(name = "plan", mixinStandardHelpOptions = true,
         description = "The todo list of the project",
-        subcommands = {PlanAddCmd.class, PlanSetCmd.class, PlanListCmd.class, PlanShowCmd.class, PlanCheckCmd.class, PlanImportCmd.class, PlanReportCmd.class})
+        subcommands = {PlanAddCmd.class, PlanSetCmd.class, PlanListCmd.class, PlanShowCmd.class, PlanCheckCmd.class, PlanImportCmd.class, PlanReportCmd.class,
+                PlanSentCmd.class, PlanUuidsCmd.class})
 public class PlanCli implements Runnable {
 
     @CommandLine.Spec
@@ -39,6 +40,29 @@ public class PlanCli implements Runnable {
 
     static String noTodo(long id, Path prpDir) {
         return "no todo " + id + " in " + projectName(prpDir) + " (" + prpDir + "). The ids: proj prp plan list --all   (another project: --dir <its folder>)";
+    }
+
+    /** The uuid of a PRP named as a uuid, a ticket ({@code billing-7}) or a number of {@code here}. */
+    static String sender(Path here, String typed) throws java.io.IOException {
+        var t = typed.strip();
+        var n = littlejlib.proj.prp.Base34.normalize(t);
+        if (littlejlib.proj.prp.Base34.valid(n)) return n;
+        var dash = t.lastIndexOf('-');
+        if (dash < 0) return TrackCli.target(here, t);
+        var there = littlejlib.proj.track.ProjectScope.resolve(t.substring(0, dash)).dir().resolve("prp");
+        return TrackCli.target(there, t.substring(dash + 1));
+    }
+
+    /** Names the unfinished items a PRP sent to others; {@code listed} are the ones already on screen. */
+    static void sayOpenSent(Path prpDir, String uuid, java.util.Set<Long> listed) throws java.io.IOException {
+        var me = prpDir.toAbsolutePath().normalize();
+        var open = littlejlib.proj.track.Todos.sent(littlejlib.proj.track.Todos.all(prpDir), uuid).stream()
+                .filter(r -> littlejlib.proj.track.Todos.live(r.item()))
+                .filter(r -> !(r.prpDir().equals(me) && listed.contains(r.item().id()))).toList();
+        if (open.isEmpty()) return;
+        var labels = littlejlib.proj.track.Todos.prpLabels(prpDir);
+        PrpCommands.OUT.println("sent by this PRP and still unfinished: " + open.size() + " (it stays accountable; proj prp plan sent)");
+        open.forEach(r -> PrpCommands.OUT.println("  " + littlejlib.proj.track.Todos.line(r, labels)));
     }
 
     static String blankToNull(String s) {

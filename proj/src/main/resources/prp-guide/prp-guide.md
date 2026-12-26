@@ -19,6 +19,8 @@ You begin or go on with a PRP: read its file, then
 The user asks for something and you do not do it right now:
 - `proj prp plan add "Sort the invoices by date" -p <PRP>` keeps it as a todo of your PRP. One command for each wish: three wishes, three commands. Then name the new ids in your answer to the user.
 - This is the project's todo list. Keep no other list, in no file of your own.
+- Out of another todo: add `--parent <id>`.
+- `proj prp plan sent`: what your PRP gave away, in all projects. It stays yours: look at a result before you call it done.
 
 You need something from the user, and they are not answering now:
 - a question: `proj prp plan add "Keep the old log format?" -t discuss -p <PRP>`

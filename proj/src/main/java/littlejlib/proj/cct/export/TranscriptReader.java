@@ -78,6 +78,8 @@ public final class TranscriptReader {
                     case "type" -> rec.type = str(p);
                     case "timestamp" -> rec.stamp(str(p));
                     case "promptSource" -> rec.promptSource = str(p);
+                    case "isMeta" -> rec.meta = p.getCurrentToken() == JsonToken.VALUE_TRUE;
+                    case "origin" -> rec.origin = kind(p);
                     case "isSidechain" -> rec.sidechain = p.getCurrentToken() == JsonToken.VALUE_TRUE;
                     case "agentId" -> rec.agentId = str(p);
                     case "effort" -> rec.effort = str(p);
@@ -91,6 +93,19 @@ public final class TranscriptReader {
             // a truncated last line while claude-code is still writing is not a failure
         }
         rec.emit(out);
+    }
+
+    /** The {@code kind} of an {@code origin} object. */
+    static String kind(JsonParser p) throws IOException {
+        if (p.getCurrentToken() != JsonToken.START_OBJECT) { p.skipChildren(); return null; }
+        var out = (String) null;
+        while (p.nextToken() == JsonToken.FIELD_NAME) {
+            var f = p.currentName();
+            p.nextToken();
+            if ("kind".equals(f)) out = str(p);
+            else p.skipChildren();
+        }
+        return out;
     }
 
     static void message(JsonParser p, Rec rec) throws IOException {

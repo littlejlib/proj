@@ -2,6 +2,7 @@ package littlejlib.proj.cli;
 
 import littlejlib.proj.track.Item;
 import littlejlib.proj.track.Session;
+import littlejlib.proj.track.Todos;
 import littlejlib.proj.track.Workplan;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -14,6 +15,7 @@ import java.util.List;
                     "  proj prp plan add \"Sort the invoices by date\" -p 4",
                     "  proj prp plan add \"Keep the old log format?\" -t discuss -p 4",
                     "  proj prp plan add \"Call the new parser\" -p 4 --after exporter#5",
+                    "  proj prp plan add \"Cover the parser with tests\" -p 4 --parent 31",
                     ""})
 public class PlanAddCmd implements Runnable {
 
@@ -53,6 +55,12 @@ public class PlanAddCmd implements Runnable {
     @Option(names = "--uses", paramLabel = "<names>", description = "Things only one todo at a time may use, such as git:billing-core; account:free*2 allows two. Todos with the same name never run together")
     List<String> uses;
 
+    @Option(names = "--parent", paramLabel = "<id>", description = "The todo this one comes out of: exporter#5, its uuid, or a number of the project you are in")
+    String parent;
+
+    @Option(names = "--from", paramLabel = "<prp>", description = "The PRP that sends it and stays accountable: 4, exporter-4 or a uuid. Left out: the PRP this session works on")
+    String from;
+
     @Option(names = "--session", paramLabel = "<session>", description = PrpHelp.SESSION)
     String session;
 
@@ -66,11 +74,31 @@ public class PlanAddCmd implements Runnable {
             PrpCommands.requireNoProjectAbove(prpDir);
             var draft = new Item().session(Session.current(session));
             PlanCli.apply(draft, prpDir, type, null, String.join(" ", title), detail, prp, related, after, refs, owner, source, tag, uses);
+            var here = PrpCommands.prpDir(null);
+            draft.from(from != null ? PlanCli.sender(here, from) : Todos.prpOfSession(Session.current(session), here));
+            var siblings = java.util.List.<Todos.Ref>of();
+            if (parent != null) {
+                var p = Todos.find(here, parent);
+                Workplan.giveUuids(p.prpDir(), p.item().id());
+                draft.parent(Workplan.current(p.prpDir()).get(p.item().id()).uuid());
+                siblings = Todos.children(Todos.all(prpDir), draft.parent());
+            }
             var added = Workplan.add(prpDir, draft);
             PlanCli.blocks(prpDir, added.id(), blocks, Session.current(session));
-            PrpCommands.OUT.println(added.id() + "  " + added.type() + "  " + added.title());
-            PrpCommands.ERR.println("added as " + PlanCli.projectName(prpDir) + "#" + added.id() + ". Name this id in your answer to the user."
+            if (!prpDir.toAbsolutePath().normalize().equals(here.toAbsolutePath().normalize())) {
+                Todos.remember(here);
+                Todos.remember(prpDir);
+            }
+            var labels = Todos.prpLabels(prpDir);
+            PrpCommands.OUT.println(Todos.nameOf(prpDir) + "#" + added.id() + "  " + added.type() + "  " + added.title());
+            PrpCommands.ERR.println("added as " + Todos.nameOf(prpDir) + "#" + added.id() + ". Name this id in your answer to the user."
                     + ("todo".equals(added.type()) ? " When you begin with it: proj prp plan set " + added.id() + " -s doing" : ""));
+            PrpCommands.OUT.println("uuid " + added.uuid() + (added.from() == null ? "" : "  from " + Todos.label(labels, added.from())));
+            if (added.from() == null) PrpCommands.ERR.println("sender unknown (this session is on no PRP): nobody is accountable for it; give --from next time");
+            if (!siblings.isEmpty()) {
+                PrpCommands.OUT.println("the same parent already had these; drop this one if it repeats one:");
+                siblings.forEach(s -> PrpCommands.OUT.println("  " + Todos.line(s, labels)));
+            }
         });
     }
 }

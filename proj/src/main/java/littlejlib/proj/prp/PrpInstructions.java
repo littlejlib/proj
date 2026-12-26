@@ -34,7 +34,8 @@ public final class PrpInstructions {
 
     static final List<String> MACHINE_PREFIXES = List.of(
         "<cross-session-message", "<system-reminder", "[system notification",
-        "<task-notification", "<command-name>");
+        "<task-notification", "<command-name>", "<command-message>", "<local-command", "<bash-",
+        "another claude session sent a message", "[cross-session", "[request interrupted", "[image");
 
     /** A turn claude-code shows as the user's but a peer session or the harness wrote. */
     static boolean isMachineTurn(String text) {
@@ -53,8 +54,6 @@ public final class PrpInstructions {
         // "@prp/29-prp-name.md @prp/29-prp.status.md read 10% of …" - the opener, not an instruction.
         var withoutAttachments = t.replaceAll("@[A-Za-z0-9_./\\\\-]+", " ").strip();
         if (withoutAttachments.isEmpty()) return false;
-        var words = withoutAttachments.split("\\s+").length;
-        if (words <= 3) return false;
         return !isOpener(withoutAttachments.toLowerCase(Locale.ROOT));
     }
 

@@ -17,6 +17,9 @@ final class Rec {
 
     String type, promptSource, agentId, effort, model, operation, queued;
     boolean sidechain;
+    /** {@code origin.kind}: human, peer, task-notification; null in older transcripts. */
+    String origin;
+    boolean meta;
     long timestamp;
     final List<Block> blocks = new ArrayList<>();
 
@@ -36,7 +39,8 @@ final class Rec {
         // A typed prompt and a tool result are both "user" records. The first is you; the second is
         // the machine answering Claude, and mislabelling it as you would be the worst kind of wrong
         // in a log whose whole value is knowing who said what.
-        if ("typed".equals(promptSource)) {
+        // Queued and suggestion-accepted prompts are the person's too; another session's text is not.
+        if (origin != null ? "human".equals(origin) && !meta : "typed".equals(promptSource) && !meta) {
             for (var b : blocks) if (isText(b)) add(out, TranscriptEntry.USER, null, b.text, false);
             return;
         }

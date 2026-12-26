@@ -61,7 +61,7 @@ public final class Workplan {
             var items = current(prpDir);
             var now = Now.iso();
             draft.id(items.keySet().stream().mapToLong(Long::longValue).max().orElse(0) + 1)
-                    .status(draft.status() == null ? "open" : draft.status()).created(now).updated(now);
+                    .status(draft.status() == null ? "open" : draft.status()).uuid(littlejlib.proj.prp.Base34.mint()).created(now).updated(now);
             validate(draft, items);
             Jsonl.write(f, draft);
             return draft;
@@ -86,10 +86,26 @@ public final class Workplan {
             var next = Jsonl.copy(was, Item.class);
             change.accept(next);
             next.id(id).updated(Now.iso()).session(session);
+            if (next.uuid() == null) next.uuid(littlejlib.proj.prp.Base34.mint());
             validate(next, items, !Objects.equals(was.title(), next.title()) || !Objects.equals(was.detail(), next.detail()));
             if (guard != null) guard.check(prpDir, was, next);
             Jsonl.write(f, next);
             return next;
+        });
+    }
+
+    /** Gives items without a uuid one ({@code only} null: all of them); {@code updated} stays. Returns how many. */
+    public static int giveUuids(Path prpDir, Long only) throws IOException {
+        var f = file(prpDir);
+        return Jsonl.locked(f, () -> {
+            var n = 0;
+            for (var i : current(prpDir).values()) {
+                if (i.uuid() != null || (only != null && !only.equals(i.id()))) continue;
+                i.uuid(littlejlib.proj.prp.Base34.mint());
+                Jsonl.write(f, i);
+                n++;
+            }
+            return n;
         });
     }
 

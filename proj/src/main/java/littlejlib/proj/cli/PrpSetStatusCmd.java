@@ -35,6 +35,8 @@ public class PrpSetStatusCmd implements Runnable {
             PrpCommands.OUT.println(entry.getIndex() + "  prp_status: " + state.key());
             if (state == PrpState.CLOSED) PrpCommands.ERR.println("Say why it is done: proj prp note " + entry.getIndex() + " \"<why>\" -k closed. If not done in this session yet: proj prp logs "
                     + entry.getIndex() + " and proj prp instructions " + entry.getIndex());
+            if ("closed".equals(state.key()) || "cancelled".equals(state.key()))
+                PlanCli.sayOpenSent(prpDir, TrackCli.uuid(entry), java.util.Set.of());
         });
     }
 }

@@ -70,6 +70,7 @@ public class PrpRecallCmd implements Runnable {
                 for (var i : open) ib.line("  #" + i.id() + "  " + i.type() + "  " + i.status() + "  " + Budget.cut(i.title(), Views.TITLE_SHOWN));
                 ib.end();
             }
+            PlanCli.sayOpenSent(prpDir, TrackCli.uuid(entry), open.stream().map(i -> i.id()).collect(java.util.stream.Collectors.toSet()));
             var source = RecallSource.pick(all, current, session);
             if (source == null) {
                 PrpCommands.OUT.println("(no earlier session of this PRP found" + (all.isEmpty() ? "" : "; only this one")

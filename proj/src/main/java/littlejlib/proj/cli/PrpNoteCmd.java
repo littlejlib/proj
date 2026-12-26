@@ -58,6 +58,7 @@ public class PrpNoteCmd implements Runnable {
             PrpCommands.OUT.println(entry.getIndex() + "  " + Now.shown(n.at()) + "  " + n.kind() + "  " + n.text());
             if ("question".equals(n.kind())) PrpCommands.ERR.println("nobody is shown this question. For the user to be asked: proj prp plan add \"<question>\" -t discuss -p " + entry.getIndex());
             if ("closed".equals(n.kind())) PrpCommands.ERR.println("PRP " + entry.getIndex() + " is closed. If not done in this session yet: proj prp logs " + entry.getIndex() + " and proj prp instructions " + entry.getIndex());
+            if ("closed".equals(n.kind())) PlanCli.sayOpenSent(prpDir, TrackCli.uuid(entry), java.util.Set.of());
         });
     }
 }
