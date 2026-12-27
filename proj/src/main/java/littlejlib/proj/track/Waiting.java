@@ -38,24 +38,24 @@ public final class Waiting {
     public static Map<Path, String> projects(Path also) throws IOException {
         var out = new LinkedHashMap<Path, String>();
         if (also != null && Files.isRegularFile(Workplan.file(also.resolve("prp")))) out.put(also, null);
-        for (var l : GlobalIndex.read()) {
-            var p = Path.of(l.project());
-            if (!out.containsKey(p) && Files.isRegularFile(Workplan.file(p.resolve("prp")))) out.put(p, l.key());
-        }
+        for (var p : ProjectScope.known().parallelStream().filter(p -> Files.isRegularFile(Workplan.file(p.dir().resolve("prp")))).toList())
+            out.putIfAbsent(p.dir(), p.name());
         return out;
     }
 
     /** One line per item: project key, item id, type, status, PRP, title. */
     public static List<String> everywhere(Map<Path, String> projects, boolean onlyForUser) throws IOException {
         var rows = new ArrayList<Object[]>();
+        // The numbers come from the list: opening every PRP file of every project took half a minute.
+        var numbers = new java.util.HashMap<String, String>();
+        for (var l : GlobalIndex.read()) if (l.uuid() != null) numbers.put(l.uuid(), l.number());
         for (var e : projects.entrySet()) {
             var prpDir = e.getKey().resolve("prp");
-            var refs = PrpRefs.of(prpDir);
             var key = e.getValue() != null ? e.getValue() : e.getKey().getFileName().toString();
             for (var i : open(prpDir, null)) {
                 if (onlyForUser && !forUser(i)) continue;
                 rows.add(new Object[]{Views.priority(i), key + "  #" + i.id() + "  " + Views.pad(i.type(), 7) + " " + Views.pad(i.status(), 7)
-                        + " PRP " + Views.pad(refs.label(i.prp()), 4) + "  " + Budget.cut(i.title(), Views.TITLE_SHOWN)});
+                        + " PRP " + Views.pad(i.prp() == null ? "-" : numbers.getOrDefault(i.prp(), i.prp().substring(0, Math.min(6, i.prp().length())) + ".."), 4) + "  " + Budget.cut(i.title(), Views.TITLE_SHOWN)});
             }
         }
         rows.sort(Comparator.comparingInt(r -> (Integer) r[0]));

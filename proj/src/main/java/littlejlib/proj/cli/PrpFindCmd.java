@@ -69,13 +69,9 @@ public class PrpFindCmd implements Runnable {
                 return;
             }
             print(hits);
-            if (GlobalIndex.ageMinutes() > 5) (hits.isEmpty() ? PrpCommands.OUT : PrpCommands.ERR).println("this list is " + since(GlobalIndex.ageMinutes())
-                    + " old; PRPs made since then are missing. To include them: proj prp find " + q + " --rescan");
+            if (GlobalIndex.ageMinutes() > 5) (hits.isEmpty() ? PrpCommands.OUT : PrpCommands.ERR).println("this list is " + GlobalIndex.ageText()
+                    + "; PRPs made since then are missing. To include them: proj prp find " + q + " --rescan");
         });
-    }
-
-    static String since(long minutes) {
-        return minutes < 120 ? minutes + " minutes" : minutes < 2880 ? minutes / 60 + " hours" : minutes / 1440 + " days";
     }
 
     List<GlobalLine> fresh(boolean rebuild) throws java.io.IOException {

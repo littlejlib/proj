@@ -33,19 +33,26 @@ public final class Todos {
         if (here != null) dirs.put(here.toAbsolutePath().normalize(), nameOf(here));
         for (var p : ProjectScope.known())
             dirs.putIfAbsent(p.dir().resolve("prp").toAbsolutePath().normalize(), p.name());
-        var out = new ArrayList<Ref>();
-        for (var e : dirs.entrySet()) {
-            if (!Files.isRegularFile(Workplan.file(e.getKey()))) continue;
-            for (var i : Workplan.current(e.getKey()).values()) out.add(new Ref(e.getValue(), e.getKey(), i));
+        try (var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var reads = dirs.entrySet().stream().map(e -> pool.submit(() -> refs(e.getKey(), e.getValue()))).toList();
+            var out = new ArrayList<Ref>();
+            for (var r : reads) out.addAll(r.get());
+            return out;
+        } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
+            throw new IOException("could not read the todos of all projects: " + e.getMessage(), e);
         }
-        return out;
+    }
+
+    static List<Ref> refs(Path prpDir, String project) throws IOException {
+        if (!Files.isRegularFile(Workplan.file(prpDir))) return List.of();
+        return Workplan.current(prpDir).values().stream().map(i -> new Ref(project, prpDir, i)).toList();
     }
 
     /** A project sent to must be in the index, or {@code sent} will not find the item there. */
     public static void remember(Path prpDir) throws IOException {
         var dir = prpDir.toAbsolutePath().normalize().getParent();
         if (ProjectScope.known().stream().noneMatch(p -> p.dir().toAbsolutePath().normalize().equals(dir)))
-            GlobalIndex.rebuild(List.of());
+            GlobalIndex.learn(dir);
     }
 
     public static String nameOf(Path prpDir) {
@@ -60,9 +67,12 @@ public final class Todos {
         var uuid = Base34.normalize(t);
         if (Base34.valid(uuid)) {
             for (var r : all(prpDir)) if (uuid.equals(r.item().uuid())) return r;
-            GlobalIndex.rebuild(List.of());
-            for (var r : all(prpDir)) if (uuid.equals(r.item().uuid())) return r;
-            throw new IllegalArgumentException("no item with uuid " + uuid);
+            for (var p : ProjectScope.nearby(ProjectScope.known()))
+                for (var r : refs(p.dir().resolve("prp"), p.name())) if (uuid.equals(r.item().uuid())) {
+                    GlobalIndex.learn(p.dir());
+                    return r;
+                }
+            throw new IllegalArgumentException("no todo with uuid " + uuid + " in the projects proj knows (list: " + GlobalIndex.ageText() + "). Name it as exporter#5, or read all folders again: proj prp find --rescan (may take minutes)");
         }
         var hash = Math.max(t.lastIndexOf('#'), t.lastIndexOf(':'));
         var dir = prpDir;

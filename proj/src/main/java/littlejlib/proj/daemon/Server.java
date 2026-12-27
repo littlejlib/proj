@@ -45,6 +45,7 @@ public class Server {
 
     final TrayUi tray = new TrayUi();
     final WorkspaceAutoRefresh workspaces = new WorkspaceAutoRefresh();
+    final PrpListRefresh prpList = new PrpListRefresh();
 
     static final Duration IDLE_TRIM_AFTER = Duration.ofMinutes(2);
 
@@ -85,6 +86,7 @@ public class Server {
                 this::shutdown);
         installSummonKey(settings);
         workspaces.start();
+        prpList.start();
         startReport(settings);
         tray.note("ready");
         IdleTrim.start(() -> PickerHost.isShowing() ? Instant.now() : lastActivity, IDLE_TRIM_AFTER);
@@ -328,6 +330,7 @@ public class Server {
             littlejlib.proj.util.GlobalHotkey.uninstall();
             if (watcher != null) watcher.stop();
             workspaces.stop();
+            prpList.stop();
             if (report != null) report.stop();
             PickerHost.dispose();
             tray.remove();

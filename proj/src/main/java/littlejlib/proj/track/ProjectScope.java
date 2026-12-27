@@ -27,7 +27,10 @@ public final class ProjectScope {
     }
 
     public static List<Project> known() throws IOException {
-        return fromIndex(GlobalIndex.read());
+        var out = fromIndex(GlobalIndex.read());
+        for (var dir : GlobalIndex.extraProjects())
+            if (Files.isDirectory(dir.resolve("prp")) && out.stream().noneMatch(p -> p.dir().equals(dir))) out.add(at(dir));
+        return out;
     }
 
     static List<Project> fromIndex(List<GlobalLine> lines) {
@@ -49,13 +52,47 @@ public final class ProjectScope {
         return new ArrayList<>(byDir.values());
     }
 
-    /** One project for a uuid, name, alias or path; walks the folders again once when nothing matches. */
+    static Project at(Path dir) {
+        var pj = ProjFile.read(dir);
+        return new Project(pj != null && pj.name() != null ? pj.name() : dir.getFileName().toString(), pj == null ? null : pj.uuid(), dir,
+                pj == null ? null : pj.alias3(), pj == null ? null : pj.alias4());
+    }
+
+    static final long LOOK_MILLIS = 800;
+
+    /** Projects of the code folders that the list does not have: base/project and base/organisation/project, never deeper, never a network drive, and only as long as {@link #LOOK_MILLIS}. */
+    static List<Project> nearby(List<Project> known) {
+        var end = System.currentTimeMillis() + LOOK_MILLIS;
+        var have = known.stream().map(p -> p.dir().toAbsolutePath().normalize()).collect(java.util.stream.Collectors.toSet());
+        var out = new ArrayList<Project>();
+        for (var base : littlejlib.proj.group.Groups.code(new littlejlib.proj.SettingsManager().loadSettings()).existingBasePaths())
+            for (var a : folders(base, end)) {
+                var deeper = new ArrayList<Path>(List.of(a));
+                deeper.addAll(folders(a, end));
+                for (var d : deeper) if (System.currentTimeMillis() < end && !have.contains(d) && Files.isDirectory(d.resolve("prp"))) out.add(at(d));
+            }
+        return out;
+    }
+
+    static List<Path> folders(Path dir, long end) {
+        var out = new ArrayList<Path>();
+        if (System.currentTimeMillis() > end) return out;
+        try (var s = Files.newDirectoryStream(dir, Files::isDirectory)) {
+            for (var p : s) out.add(p.toAbsolutePath().normalize());
+        } catch (IOException | java.nio.file.DirectoryIteratorException ignored) {
+            // a folder that cannot be read holds no project for us
+        }
+        return out;
+    }
+
+    /** One project for a uuid, name, alias or path: from the list, else from the code folders at once. Never a walk of all folders. */
     public static Project resolve(String token) throws IOException {
         var seen = RESOLVED.get(token.strip().toLowerCase(Locale.ROOT));
         if (seen != null && Files.isDirectory(seen.dir())) return seen;
-        var hit = match(token, known());
-        if (hit == null) hit = match(token, fromIndex(GlobalIndex.rebuild(List.of())));
-        if (hit == null) throw new IllegalArgumentException("no project named " + token + ". Give its short name, uuid or folder; an unknown project becomes known with: proj prp find --rescan");
+        var known = known();
+        var hit = match(token, known);
+        if (hit == null && (hit = match(token, nearby(known))) != null) GlobalIndex.learn(hit.dir());
+        if (hit == null) throw new IllegalArgumentException("no project named " + token + " in proj's list of projects (" + GlobalIndex.ageText() + ") or in the code folders. Give its folder instead of its name, or read all folders again: proj prp find --rescan (may take minutes)");
         RESOLVED.put(token.strip().toLowerCase(Locale.ROOT), hit);
         RESOLVED.put(hit.name().toLowerCase(Locale.ROOT), hit);
         if (hit.uuid() != null) RESOLVED.put(hit.uuid(), hit);
