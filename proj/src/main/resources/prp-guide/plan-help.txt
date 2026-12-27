@@ -18,6 +18,7 @@ What you want                                    What to run
   read one todo in full                            proj prp plan show <id>
   a todo that comes out of another one             proj prp plan add "Cover the parser with tests" -p <PRP> --parent <id>
   see what your PRP gave away, and how far it is   proj prp plan sent
+  older todos your PRP gave away are not in it     proj prp plan set 31,32 --from <PRP>
   two todos must never run together                proj prp plan set <id> --uses git:exporter    the same --uses on both
   the plans of several projects as one picture     proj prp plan report --with billing,exporter
 

@@ -60,6 +60,8 @@ public final class Todos {
         var uuid = Base34.normalize(t);
         if (Base34.valid(uuid)) {
             for (var r : all(prpDir)) if (uuid.equals(r.item().uuid())) return r;
+            GlobalIndex.rebuild(List.of());
+            for (var r : all(prpDir)) if (uuid.equals(r.item().uuid())) return r;
             throw new IllegalArgumentException("no item with uuid " + uuid);
         }
         var hash = Math.max(t.lastIndexOf('#'), t.lastIndexOf(':'));

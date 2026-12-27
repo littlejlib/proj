@@ -109,6 +109,22 @@ public final class Workplan {
         });
     }
 
+    /** For bookkeeping (who sent it, what it came out of): {@code updated} stays, so the item does not look freshly worked on. */
+    public static Item amend(Path prpDir, long id, Consumer<Item> change) throws IOException {
+        var f = file(prpDir);
+        return Jsonl.locked(f, () -> {
+            var items = current(prpDir);
+            var was = items.get(id);
+            if (was == null) throw new IllegalArgumentException("no item " + id + " in " + f);
+            var next = Jsonl.copy(was, Item.class);
+            change.accept(next);
+            if (next.uuid() == null) next.uuid(littlejlib.proj.prp.Base34.mint());
+            validate(next, items, false);
+            Jsonl.write(f, next);
+            return next;
+        });
+    }
+
     public static List<Item> history(Path prpDir, long id) throws IOException {
         return lines(prpDir).stream().filter(i -> i.id() != null && i.id() == id).toList();
     }
