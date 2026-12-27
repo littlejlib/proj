@@ -31,6 +31,22 @@ public class PlanCli implements Runnable {
         return out.isEmpty() ? null : out;
     }
 
+    /** Ids of this project as typed: 31, #31 or billing#31, as plan add prints it; several with commas. */
+    static List<Long> ownIds(Path prpDir, List<String> typed) {
+        var out = new ArrayList<Long>();
+        for (var t : typed) for (var part : t.split("[,\\s]+")) {
+            if (part.isBlank()) continue;
+            var cut = part.lastIndexOf('#');
+            var project = cut < 0 ? "" : part.substring(0, cut);
+            if (!part.substring(cut + 1).matches("\\d{1,18}"))
+                throw new IllegalArgumentException("not the id of a todo: " + part + ". An id looks like 31; proj prp plan list shows them");
+            if (!project.isEmpty() && !project.equalsIgnoreCase(projectName(prpDir)))
+                throw new IllegalArgumentException(part + " is a todo of another project. Name its folder: proj prp plan set " + part.substring(cut + 1) + " ... --dir <folder of " + project + ">");
+            out.add(Long.parseLong(part.substring(cut + 1)));
+        }
+        return out.isEmpty() ? null : out;
+    }
+
     static List<String> uuids(Path prpDir, List<String> typed) {
         if (typed == null) return null;
         var out = new ArrayList<String>();

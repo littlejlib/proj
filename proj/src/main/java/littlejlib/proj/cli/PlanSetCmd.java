@@ -83,7 +83,7 @@ public class PlanSetCmd implements Runnable {
     public void run() {
         TrackCli.run(() -> {
             var prpDir = PrpCommands.prpDir(dir);
-            var ids = PlanCli.ids(typed.stream().map(s -> s.replace("#", "")).toList());
+            var ids = PlanCli.ownIds(prpDir, typed);
             if (ids == null) throw new IllegalArgumentException("which todo? proj prp plan set 31 ...");
             if (ids.size() > 1 && title != null) throw new IllegalArgumentException("one title for several todos: give --title with one id");
             var known = Workplan.current(prpDir);
