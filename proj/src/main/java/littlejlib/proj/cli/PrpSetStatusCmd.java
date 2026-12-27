@@ -7,17 +7,22 @@ import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 
 /** Sets {@code prp_status} in a PRP's head. Closing a PRP is this, never a rename. */
-@Command(name = "set-status", description = {"Set a PRP's status in its head (prp_status): new, in_progress, in_review, on_hold, blocked, closed, cancelled.",
-        "Writes through notepadfx when the file is open there, so the person's unsaved typing is safe."})
+@Command(name = "set-status", header = {"Use this when the user pauses a PRP, takes it up again or drops it. Most other changes proj makes by itself from your notes.",
+                    "A PRP that is done is closed with a note that says why: proj prp note 4 \"<why>\" -k closed",
+                    "",
+                    "  proj prp set-status 4 on_hold             paused",
+                    "  proj prp set-status 4 in_progress         taken up again",
+                    "  proj prp set-status 4 cancelled           will not be done",
+                    ""})
 public class PrpSetStatusCmd implements Runnable {
 
-    @Parameters(index = "0", description = "PRP index")
+    @Parameters(index = "0", paramLabel = "<prp>", description = PrpHelp.PRP)
     String index;
 
-    @Parameters(index = "1", description = "One of: new, in_progress, in_review, on_hold, blocked, closed, cancelled")
+    @Parameters(index = "1", paramLabel = "<status>", description = {"One of: ${sys:proj.prp.statuses}", "in_review = built, the user has yet to confirm; blocked = something outside is missing"})
     String value;
 
-    @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+    @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
     String dir;
 
     @Override
@@ -28,6 +33,8 @@ public class PrpSetStatusCmd implements Runnable {
             var entry = PrpCommands.resolve(prpDir, index);
             PrpHead.setStatus(entry.getMainFile(), state);
             PrpCommands.OUT.println(entry.getIndex() + "  prp_status: " + state.key());
+            if (state == PrpState.CLOSED) PrpCommands.ERR.println("Say why it is done: proj prp note " + entry.getIndex() + " \"<why>\" -k closed. If not done in this session yet: proj prp logs "
+                    + entry.getIndex() + " and proj prp instructions " + entry.getIndex());
         });
     }
 }

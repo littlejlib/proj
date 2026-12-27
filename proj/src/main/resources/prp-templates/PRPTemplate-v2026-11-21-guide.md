@@ -1,7 +1,7 @@
 - PRP Number: %index%
 - PRP Name: %name%
 - PRP UUID: %uuid%
-- Conventions: before anything else, run `proj prp guide` and follow what it prints. It is the current PRP convention (shipped inside proj, or a local copy of an online version) and it replaces any longer usage text.
+- Conventions: before you do anything with this PRP, run `proj prp guide` and follow it. It names the proj command for each situation and replaces any longer usage text.
 
 # Requirement
 

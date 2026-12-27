@@ -10,7 +10,7 @@ import java.util.List;
 
 /** {@code proj prp plan}: the project's work items (prp/workplan.jsonl). */
 @Command(name = "plan", mixinStandardHelpOptions = true,
-        description = "The project's work items: todo, discuss, confirm (prp/workplan.jsonl)",
+        description = "The todo list of the project",
         subcommands = {PlanAddCmd.class, PlanSetCmd.class, PlanListCmd.class, PlanShowCmd.class, PlanCheckCmd.class, PlanImportCmd.class, PlanReportCmd.class})
 public class PlanCli implements Runnable {
 
@@ -37,6 +37,10 @@ public class PlanCli implements Runnable {
         return out.isEmpty() ? null : out;
     }
 
+    static String noTodo(long id, Path prpDir) {
+        return "no todo " + id + " in " + projectName(prpDir) + " (" + prpDir + "). The ids: proj prp plan list --all   (another project: --dir <its folder>)";
+    }
+
     static String blankToNull(String s) {
         return s == null || s.isBlank() ? null : s.strip();
     }
@@ -52,8 +56,8 @@ public class PlanCli implements Runnable {
         for (var p : littlejlib.proj.track.ProjectScope.known())
             if (p.hasWorkplan() && !p.dir().equals(project)) projects.putIfAbsent(p.name(), p.dir());
         var held = littlejlib.proj.track.Claims.conflicts(name, next, projects);
-        if (!held.isEmpty()) throw new IllegalArgumentException(next.id() + " not started: " + String.join("; ", held)
-                + ". Stop and report, or use --force to start anyway.");
+        if (!held.isEmpty()) throw new IllegalArgumentException("todo " + next.id() + " not started: " + String.join("; ", held)
+                + ". Do not work on it now: tell the user, or take another todo (proj prp plan list).");
     }
 
     /** The short name of the project owning {@code prpDir}. */
@@ -74,7 +78,7 @@ public class PlanCli implements Runnable {
             if (p.dir().toAbsolutePath().normalize().equals(prpDir.getParent().toAbsolutePath().normalize())) return null;
             var id = Long.parseLong(ref[1]);
             if (!littlejlib.proj.track.Workplan.current(p.dir().resolve("prp")).containsKey(id))
-                throw new IllegalArgumentException("no item " + id + " in " + p.name() + "'s work plan");
+                throw new IllegalArgumentException("no todo " + id + " in " + p.name() + ". Its todos: proj prp plan list --dir " + p.dir());
             return new littlejlib.proj.track.Link().project(p.name()).uuid(p.uuid()).id(id);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);

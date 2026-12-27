@@ -82,7 +82,7 @@ public final class Workplan {
         return Jsonl.locked(f, () -> {
             var items = current(prpDir);
             var was = items.get(id);
-            if (was == null) throw new IllegalArgumentException("no item " + id + " in " + f);
+            if (was == null) throw new IllegalArgumentException("no todo " + id + " in " + f + ". The ids: proj prp plan list --all   (another project: --dir <its folder>)");
             var next = Jsonl.copy(was, Item.class);
             change.accept(next);
             next.id(id).updated(Now.iso()).session(session);
@@ -103,21 +103,23 @@ public final class Workplan {
 
     /** {@code limits} false checks structure only: for importing data written before the limits existed. */
     static void validate(Item i, Map<Long, Item> items, boolean limits) {
-        need(TYPES.contains(i.type()), "type must be one of " + String.join(", ", TYPES));
+        need(TYPES.contains(i.type()), "the type (-t) is one of " + String.join(", ", TYPES)
+                + (i.type() != null && TAGS.contains(i.type()) ? ". For the importance: --tag " + i.type() : ""));
         need(STATUSES.contains(i.status()), "status must be one of " + String.join(", ", STATUSES));
         need(i.tag() == null || TAGS.contains(i.tag()), "tag must be one of " + String.join(", ", TAGS));
-        need(i.title() != null && !i.title().isBlank(), "an item needs a title");
-        need(!limits || i.title().length() <= MAX_TITLE, "the title is " + i.title().length() + " characters, the limit is " + MAX_TITLE);
+        need(i.title() != null && !i.title().isBlank(), "a todo needs a title");
+        need(!limits || i.title().length() <= MAX_TITLE, "the title is " + i.title().length() + " characters, the limit is " + MAX_TITLE
+                + ": say it shorter and put the rest into --detail");
         need(!limits || i.detail() == null || i.detail().length() <= MAX_DETAIL, "the detail is over " + MAX_DETAIL
                 + " characters: write it into a PRP sub-file and name it with --ref");
         if (i.uses() != null) {
-            need(i.uses().size() <= 5, "at most 5 shared resources per item");
+            need(i.uses().size() <= 5, "at most 5 names in --uses");
             for (var u : i.uses()) need(Claims.RESOURCE.matcher(u).matches(),
-                    "a shared resource is a name without spaces, at most 60 characters, optionally *N for N at once: " + u);
+                    "a name in --uses has no spaces and at most 60 characters, and may end in *N for N at once: " + u);
         }
         if (i.deps() != null) for (var d : i.deps()) {
-            need(!d.equals(i.id()), "item " + d + " cannot depend on itself");
-            need(items.containsKey(d), "no item " + d + " to depend on");
+            need(!d.equals(i.id()), "todo " + d + " cannot wait for itself");
+            need(items.containsKey(d), "no todo " + d + " to wait for in this project. One of another project is written exporter#" + d);
         }
     }
 

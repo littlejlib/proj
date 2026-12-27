@@ -75,38 +75,45 @@ public final class PrpCommands {
     }
 
     @Command(name = "new", aliases = "create",
-            description = "Create the next numbered PRP from the configured template")
+            header = {"Use this for a requirement that needs a page of its own: a large new feature, or something another project has to fix or build.",
+                    "For one wish or step use a todo instead: proj prp plan add",
+                    "",
+                    "  proj prp new \"Export invoices as PDF\"",
+                    "  proj prp new \"Parser fails on empty lines\" --dir D:/work/exporter        in another project",
+                    "",
+                    "It prints the new file. Write the requirement into it: what is wanted and why, the user's own words unchanged, and how one sees that it is done.",
+                    ""})
     public static class NewCmd implements Runnable {
 
-        @Parameters(arity = "1..*", description = "PRP name; several words are fine")
+        @Parameters(arity = "1..*", paramLabel = "<name>", description = "What it is about, in a few words")
         List<String> name;
 
-        @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder. Defaults to the current directory")
+        @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
         String dir;
 
-        @Option(names = "--index", description = "Force a PRP number (07, A3) instead of taking the next free one")
+        @Option(names = "--index", paramLabel = "<prp>", description = "Take this number instead of the next free one")
         String index;
 
-        @Option(names = "--open", negatable = true, description = "Open the new file in the configured editor, or not. "
-                + "Default: opened when typed in a terminal, not for a script, --json or --agent")
+        @Option(names = "--open", negatable = true, description = "Open the new file in the editor, or not. "
+                + "Left out: opened only when a person typed the command")
         Boolean open;
 
-        @Option(names = {"--agent", "--claude"}, description = "Open a terminal at the PROJECT root "
-                + "running the coding agent with this PRP as its instruction")
+        @Option(names = {"--agent", "--claude"}, description = "Also start an agent on it at once. "
+                + "Only after the user said yes to that, see proj prp agent --help")
         boolean agent;
 
         @Option(names = "--model", paramLabel = "<model>",
-                description = "With --agent: the model the agent runs on (haiku, sonnet, opus or a full model id)")
+                description = "With --agent: haiku, sonnet, opus or a full model id")
         String model;
 
         @Option(names = "--exe", paramLabel = "<name>",
-                description = "With --agent: which claude to run, by bare name (fclaude, pclaude ...), found on PATH")
+                description = "With --agent: another program than claude, by its name on PATH")
         String exe;
 
-        @Option(names = "--force", description = "Create it even though a PRP of that name already exists")
+        @Option(names = "--force", description = "Make it although a PRP of that name exists")
         boolean force;
 
-        @Option(names = "--here", description = "Make this folder a project of its own although a project above it already has PRPs")
+        @Option(names = "--here", description = "Make this folder a project of its own, although it lies inside a project that has PRPs")
         boolean here;
 
         @Option(names = "--json", description = "JSON instead of plain text")
@@ -159,6 +166,8 @@ public final class PrpCommands {
                     OUT.println(GSON.toJson(m));
                 } else {
                     OUT.println(created.file());
+                    if (!agent) ERR.println("next: write the requirement into this file, then: proj prp summary " + created.index()
+                            + " \"<one line>\"" + (dir == null ? "" : " --dir " + projectDir(dir)));
                 }
 
                 if (open != null ? open : !json && !agent && littlejlib.proj.LaunchMode.stdinIsTerminal()
@@ -169,7 +178,7 @@ public final class PrpCommands {
                 if (agent) startAgent(created.file(), false, model, exe);
             } catch (java.nio.file.FileAlreadyExistsException e) {
                 ERR.println("a PRP of that name already exists: " + e.getFile());
-                ERR.println("pass --force to create another, or --index to place it deliberately");
+                ERR.println("Go on with that one. A second PRP of the same name: --force");
                 System.exit(4);
             } catch (IllegalArgumentException e) {
                 ERR.println(e.getMessage());
@@ -184,13 +193,17 @@ public final class PrpCommands {
         }
     }
 
-    @Command(name = "list", aliases = "ls", description = "List the PRPs of a project")
+    @Command(name = "list", aliases = "ls", header = {"Use this to see which PRPs this project has. What is still to be done is in the todo list: proj prp plan list",
+                    "",
+                    "  proj prp list --open-only",
+                    "  proj prp list --dir D:/work/exporter",
+                    ""})
     public static class ListCmd implements Runnable {
 
-        @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+        @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
         String dir;
 
-        @Option(names = "--open-only", description = "Only PRPs that are not closed")
+        @Option(names = "--open-only", description = "Leave out the closed ones")
         boolean openOnly;
 
         @Option(names = "--json", description = "JSON instead of tab separated")
@@ -202,7 +215,8 @@ public final class PrpCommands {
             if (!Files.isDirectory(target)) {
                 ERR.println("no prp folder at " + target);
                 var above = ProjectAbove.of(target);
-                if (above != null) ERR.println("the project '" + ProjectAbove.name(above) + "' is above it: --dir " + above);
+                if (above != null) ERR.println("this folder is inside the project '" + ProjectAbove.name(above) + "'. Use: --dir " + above);
+                else ERR.println("Go to the folder of the project, or name it: --dir <folder>. To find a PRP anywhere: proj prp find <words>");
                 System.exit(4);
                 return;
             }
@@ -231,13 +245,16 @@ public final class PrpCommands {
         }
     }
 
-    @Command(name = "show", description = "Every file belonging to one PRP")
+    @Command(name = "show", header = {"Use this to get the paths of all files of one PRP. Where it stands is another command: proj prp status 4",
+                    "",
+                    "  proj prp show 4",
+                    ""})
     public static class ShowCmd implements Runnable {
 
-        @Parameters(arity = "1", description = "PRP index, e.g. 14 or 04")
+        @Parameters(arity = "1", paramLabel = "<prp>", description = PrpHelp.PRP)
         String index;
 
-        @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+        @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
         String dir;
 
         @Option(names = "--json", description = "JSON instead of plain text")
@@ -251,7 +268,7 @@ public final class PrpCommands {
                 var hit = PrpCreator.list(target).stream()
                         .filter(p -> PrpNumber.same(wanted, p.getIndex())).findFirst().orElse(null);
                 if (hit == null) {
-                    ERR.println("no PRP " + wanted + " in " + target);
+                    ERR.println(noPrp(wanted, target));
                     System.exit(4);
                     return;
                 }
@@ -264,7 +281,7 @@ public final class PrpCommands {
                     hit.getSubFiles().forEach(OUT::println);
                 }
             } catch (NumberFormatException e) {
-                ERR.println("not a PRP index: " + index);
+                ERR.println(notANumber(index));
                 System.exit(2);
             } catch (IOException e) {
                 ERR.println("could not read " + target + ": " + e.getMessage());
@@ -281,40 +298,42 @@ public final class PrpCommands {
      * markdown and none of the code - so the working directory here is always the project root.
      */
     @Command(name = "agent", aliases = "claude", mixinStandardHelpOptions = true,
-            description = {"Open a terminal at the project root running a coding agent on a PRP.",
-                    "NEVER run this (without --print) unless the user said yes to this exact PRP and project in this conversation:",
-                    "the agent it starts can act without permission prompts. --print shows the command and launches nothing."})
+            header = {"Use this to start another agent on a PRP, after the user said yes to this very PRP in this conversation: the agent works without asking for permission.",
+                    "No yes yet? Then do not start it. Offer it to the user; --print shows what would run and starts nothing.",
+                    "",
+                    "  proj prp agent 9 --model sonnet        after the yes",
+                    "  proj prp agent 9 --print               without a yes",
+                    "  proj prp recall 9 --list               a minute later: has its session begun?",
+                    "",
+                    "It opens a tab. That does not prove that the agent works: it may stand at a question such as \"do you trust this folder?\".",
+                    ""})
     public static class AgentCmd implements Runnable {
 
-        @Parameters(arity = "1", description = "PRP index, e.g. 14")
+        @Parameters(arity = "1", paramLabel = "<prp>", description = PrpHelp.PRP)
         String index;
 
-        @Option(names = {"-d", "--dir"}, description = "Project directory; defaults to the current directory")
+        @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
         String dir;
 
         @Option(names = "--model", paramLabel = "<model>",
-                description = "Model the agent runs on: haiku, sonnet, opus or a full model id. "
-                        + "Without it the agent takes the default of the user's claude settings")
+                description = "haiku, sonnet, opus or a full model id. Left out: the default of the user's claude settings")
         String model;
 
         @Option(names = "--exe", paramLabel = "<name>",
-                description = "Which claude to run, by bare name: fclaude, pclaude ... Found on PATH, so no "
-                        + ".cmd, .bat, .exe or .sh. For this launch only; without it the usual claude runs")
+                description = "Another program than claude, by its name on PATH, without .cmd or .exe")
         String exe;
 
-        @Option(names = "--print", description = "Print what would run and exit, without opening a terminal")
+        @Option(names = "--print", description = "Print what would run and start nothing. Allowed without a yes")
         boolean dryRun;
 
-        @Option(names = "--ask", description = "Show only the launch window (terminal, tab name, model, claude), "
-                + "for another program to hand a PRP to: nothing starts until a button there is pressed")
+        @Option(names = "--ask", description = "Show the user the launch window: nothing starts until they press a button in it")
         boolean ask;
 
-        @Option(names = "--item", split = ",", description = "Work items this agent is for: set to doing with its session before it starts (refused while a live item holds a resource they use)")
+        @Option(names = "--item", split = ",", paramLabel = "<id>", description = "The todos this agent is for, for example 31,32: they are set to doing in its name. Refused while another session holds something they need")
         List<Long> items;
 
         @Option(names = {"--new-terminal", "--new-tab"},
-                description = "Open another terminal instead of running here. Default when there is "
-                        + "no console to run in, which is every launch from the picker")
+                description = "Open a tab of its own instead of running in this terminal")
         boolean newTerminal;
 
         @Override
@@ -324,7 +343,7 @@ public final class PrpCommands {
                 exe = AgentExe.require(exe);
                 var prp = littlejlib.proj.prp.AgentLauncher.findPrp(project, index);
                 if (prp == null) {
-                    ERR.println("no PRP " + index + " under " + PrpCreator.prpDirOf(project));
+                    ERR.println(noPrp(index, PrpCreator.prpDirOf(project)));
                     System.exit(4);
                     return;
                 }
@@ -354,12 +373,13 @@ public final class PrpCommands {
                             + (littlejlib.proj.terminal.TerminalRunner.startsHere(newTerminal)
                             ? "this terminal" : "a new " + (runner == null ? "terminal" : runner.getName()) + " tab"));
                     OUT.println("command    " + plan.command());
-                    if (items != null) OUT.println("items      " + items + " -> doing, held by this session");
+                    if (items != null) OUT.println("todos      " + items + " -> doing, held by this session");
+                    OUT.println("nothing was started. After the user's yes: the same command without --print");
                     return;
                 }
                 startAgent(prp, newTerminal, model, exe, items);
             } catch (NumberFormatException e) {
-                ERR.println("not a PRP index: " + index);
+                ERR.println(notANumber(index));
                 System.exit(2);
             } catch (IllegalArgumentException e) {
                 ERR.println(e.getMessage());
@@ -405,7 +425,7 @@ public final class PrpCommands {
                 try {
                     littlejlib.proj.track.Workplan.set(prpDir, id, i -> i.status("doing").source("proj prp agent " + plan.tabName()),
                             plan.sessionId(), PlanCli::refuseHeld);
-                    ERR.println("item " + id + " is doing, held by session " + plan.sessionId().substring(0, 8));
+                    ERR.println("todo " + id + " is doing, held by session " + plan.sessionId().substring(0, 8));
                 } catch (IllegalArgumentException | IOException e) {
                     ERR.println("not launched: " + e.getMessage());
                     System.exit(2);
@@ -420,16 +440,34 @@ public final class PrpCommands {
 
         switch (littlejlib.proj.prp.AgentLauncher.start(plan, settings, null, newTerminal)) {
             // The shell echoes the command itself as it runs it, so saying it again here is noise.
-            case QUEUED -> ERR.println("starting in this terminal - proj prp agent "
-                    + PrpPrompt.indexOf(prpFile) + " --new-terminal opens a tab instead");
-            case RAN -> OUT.println("started in " + plan.projectDir() + ":  " + plan.command());
-            case OPENED_ONLY -> OUT.println("opened a shell in " + plan.projectDir()
-                    + " - the command is on the clipboard");
+            case QUEUED -> ERR.println("starting in this terminal; in a tab of its own: proj prp agent "
+                    + PrpPrompt.indexOf(prpFile) + " --new-tab");
+            case RAN -> {
+                OUT.println("tab opened: " + plan.tabName() + "  in " + plan.projectDir() + "\ncommand: " + plan.command());
+                OUT.println(proof(plan));
+            }
+            case OPENED_ONLY -> OUT.println("NOT started: a shell is open in " + plan.projectDir()
+                    + ", the command is on the clipboard. Ask the user to paste it there.");
             case FAILED -> {
-                ERR.println("could not start a terminal - register one with 'proj settings'");
+                ERR.println("NOT started: no terminal could be opened. The user can choose one with: proj settings");
                 System.exit(3);
             }
         }
+    }
+
+    /** What an opened tab proves, and how to see that the agent in it has begun. */
+    static String proof(AgentLauncher.Launch plan) {
+        return "Not proven yet that the agent works: it may stand at a question in the tab. Check in a minute: proj prp recall "
+                + PrpPrompt.indexOf(plan.prpFile()) + " --list --dir " + plan.projectDir()
+                + "\nA line with session " + plan.sessionId().substring(0, 8) + " = it has begun. No such line = ask the user to look at the tab.";
+    }
+
+    static String noPrp(String typed, Path prpDir) {
+        return "no PRP " + typed + " in " + prpDir + ". The number is in the first 4 symbols of the file name: 000400-export.md is PRP 4. All of this project: proj prp list. In another project: --dir <its folder>. Anywhere: proj prp find <words>";
+    }
+
+    static String notANumber(String typed) {
+        return "not the number of a PRP: " + typed + ". A number looks like 4 or 2H; proj prp list shows them";
     }
 
     /** The PROJECT directory, given something that may be the project or its prp folder. */
@@ -449,19 +487,22 @@ public final class PrpCommands {
      * file existing - see {@link PrpPrompt}.
      */
     @Command(name = "prompt", aliases = "ask",
-            description = "Print the claude-code instruction for a PRP (@prp file, @status file, previous log)")
+            header = {"Use this to get the first message for a new session on a PRP, to paste it by hand. It starts nothing.",
+                    "",
+                    "  proj prp prompt 4",
+                    ""})
     public static class PromptCmd implements Runnable {
 
-        @Parameters(arity = "0..1", description = "PRP index, e.g. 29. Defaults to the newest open PRP")
+        @Parameters(arity = "0..1", paramLabel = "<prp>", description = PrpHelp.PRP_OR_LATEST)
         String index;
 
-        @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+        @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
         String dir;
 
-        @Option(names = "--command", description = "The whole command line, not just the instruction")
+        @Option(names = "--command", description = "The whole command line, not only the message")
         boolean command;
 
-        @Option(names = "--percent", description = "How much of the previous log's tail to ask for (default from settings)")
+        @Option(names = "--percent", paramLabel = "<percent>", description = "How much of the session before to recall. Left out: the setting")
         Integer percent;
 
         @Override
@@ -484,29 +525,33 @@ public final class PrpCommands {
      * {@code NN-prp.99.SS.logs.txt} with the serial worked out from what is already there.
      */
     @Command(name = "logs", aliases = {"export", "export-logs"},
-            description = "Export this directory's claude-code session as the PRP's next log file")
+            header = {"Use this at the end of your session, together with proj prp instructions: it keeps this conversation in the PRP, for the next session to recall.",
+                    "Run it while there is still room in your context, without being asked. Running it again replaces the earlier copy.",
+                    "",
+                    "  proj prp logs 4",
+                    "  proj prp instructions 4",
+                    ""})
     public static class LogsCmd implements Runnable {
 
-        @Parameters(arity = "0..1", description = "PRP index, e.g. 29. Defaults to the newest open PRP")
+        @Parameters(arity = "0..1", paramLabel = "<prp>", description = PrpHelp.PRP_OR_LATEST)
         String index;
 
-        @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+        @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
         String dir;
 
-        @Option(names = "--session", description = "Session id or prefix. Defaults to CLAUDE_CODE_SESSION_ID, else the latest session of this directory")
+        @Option(names = "--session", paramLabel = "<session>", description = "Another session: its id or the first symbols of it. Left out: this session")
         String session;
 
-        @Option(names = "--result-lines", description = "Lines of each tool result to keep (default 20). "
-                + "0 keeps all of them, same as --full")
+        @Option(names = "--result-lines", paramLabel = "<n>", description = "With --md: lines to keep of each tool result (20 when left out, 0 = all)")
         int resultLines = 20;
 
-        @Option(names = "--full", description = "Keep every line of every tool result. Bigger file, nothing elided")
+        @Option(names = "--full", description = "With --md: keep every line of every tool result")
         boolean full;
 
-        @Option(names = "--dry-run", description = "Say what would be written and where, and write nothing")
+        @Option(names = "--dry-run", description = "Only say what would be written; nothing is kept")
         boolean dryRun;
 
-        @Option(names = "--md", description = "The older markdown render (NN-prp.99.SS.logs.md) instead of the jsonl copy")
+        @Option(names = "--md", description = "The older markdown form instead of jsonl")
         boolean md;
 
         @Override
@@ -529,7 +574,7 @@ public final class PrpCommands {
                     var chosen = file != null ? file : PrpLogExport.latestSession(cwd);
                     var j = LogsJsonl.export(target, entry, chosen);
                     OUT.println(j.file().toString());
-                    ERR.println(LogsJsonl.report(j));
+                    ERR.println(LogsJsonl.report(j) + "\nalso run: proj prp instructions " + entry.getIndex());
                     remember(chosen, entry, target);
                     return;
                 }
@@ -591,22 +636,27 @@ public final class PrpCommands {
      * the PRP by hand is skipped - so running it twice converges rather than doubling.
      */
     @Command(name = "instructions", aliases = {"instr", "user-instructions"},
-            description = "Collect the instructions given in conversation and insert them into the PRP")
+            header = {"Use this at the end of your session, together with proj prp logs: it copies what the user asked for in the conversation into the PRP, in the user's own words.",
+                    "Running it again adds only what is new. A backup of the PRP is made first.",
+                    "",
+                    "  proj prp logs 4",
+                    "  proj prp instructions 4",
+                    ""})
     public static class InstructionsCmd implements Runnable {
 
-        @Parameters(arity = "0..1", description = "PRP index, e.g. 29. Defaults to the newest open PRP")
+        @Parameters(arity = "0..1", paramLabel = "<prp>", description = PrpHelp.PRP_OR_LATEST)
         String index;
 
-        @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+        @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
         String dir;
 
-        @Option(names = "--session", description = "Session id or prefix. Defaults to CLAUDE_CODE_SESSION_ID, else this directory's latest")
+        @Option(names = "--session", paramLabel = "<session>", description = "Another session: its id or the first symbols of it. Left out: this session")
         String session;
 
-        @Option(names = "--all-sessions", description = "Every session of this directory that opened on this PRP")
+        @Option(names = "--all-sessions", description = "Every session of this folder that began with this PRP")
         boolean allSessions;
 
-        @Option(names = "--dry-run", description = "Print the block that would be inserted, and change nothing")
+        @Option(names = "--dry-run", description = "Only print what would be added; nothing is kept")
         boolean dryRun;
 
         @Option(names = "--stdout", description = "Print the block instead of touching the PRP")
@@ -627,7 +677,7 @@ public final class PrpCommands {
                 var prpText = PrpFileEdit.withoutBlocks(Files.readString(entry.getMainFile()));
                 var wrote = 0;
                 for (var s : sessions) wrote += one(entry, s, prpText, wrote == 0);
-                if (wrote == 0) ERR.println("nothing new - every instruction is already in the PRP");
+                if (wrote == 0) ERR.println("nothing new: what the user said is already in the PRP");
             } catch (IOException e) {
                 ERR.println("could not read or write " + entry.getMainFile() + ": " + e.getMessage());
                 System.exit(3);
@@ -678,7 +728,7 @@ public final class PrpCommands {
     /** The PRP a verb should act on, with the same message whichever verb asked. */
     public static PrpEntry resolve(Path prpDir, String index) {
         if (!Files.isDirectory(prpDir)) {
-            ERR.println("no prp folder at " + prpDir);
+            ERR.println("no prp folder at " + prpDir + ". Go to the folder of the project, or name it: --dir <folder>. To find a PRP anywhere: proj prp find <words>");
             System.exit(4);
             return null;
         }
@@ -686,12 +736,12 @@ public final class PrpCommands {
             var entry = PrpLogExport.pick(PrpCreator.list(prpDir), index,
                     Path.of(System.getProperty("user.dir")));
             if (entry == null) {
-                ERR.println(index == null ? "no PRPs in " + prpDir : "no PRP " + index + " in " + prpDir);
+                ERR.println(index == null ? "no PRPs in " + prpDir : noPrp(index, prpDir));
                 System.exit(4);
             } else PrpUuid.ensureQuiet(entry.getMainFile());
             return entry;
         } catch (NumberFormatException e) {
-            ERR.println("not a PRP index: " + index);
+            ERR.println(notANumber(index));
             System.exit(2);
             return null;
         } catch (IOException e) {
@@ -701,10 +751,13 @@ public final class PrpCommands {
         }
     }
 
-    @Command(name = "dir", description = "Print the prp folder that these commands would act on")
+    @Command(name = "dir", header = {"Use this when you are not sure which project the commands act on: it prints the prp folder they would use from here.",
+                    "",
+                    "  proj prp dir",
+                    ""})
     public static class DirCmd implements Runnable {
 
-        @Option(names = {"-d", "--dir"}, description = "Project directory")
+        @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
         String dir;
 
         @Override

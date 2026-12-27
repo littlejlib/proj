@@ -5,7 +5,8 @@ import java.util.regex.Pattern;
 /**
  * A PRP number: four symbols of pure base34 (0-9, then A-Z without I and O, upper case), counted
  * {@code 0001}..{@code 0009}, {@code 000A}..{@code 000Z}, {@code 0010}.. up to {@code ZZZZ}.
- * Typed input is any width (padded on the left), any case, {@code o} read as 0 and {@code i} as 1.
+ * Typed input is any width up to 4 (padded on the left), any case, {@code o} read as 0 and {@code i} as 1,
+ * or the start of the PRP's file name ({@code 000700}).
  * <p>
  * LEGACY: the two-character scheme of folders not yet renumbered ({@code 00}-{@code 99}, then
  * {@code A0}..{@code ZZ}). A code's length tells the two apart: 4 is new, 2 is legacy.
@@ -26,7 +27,9 @@ public final class PrpNumber {
     public static final String LEGACY = "(?:\\d{2}|[A-HJ-NP-Z][0-9A-HJ-NP-Z])";
 
     static final Pattern VALID = Pattern.compile("^" + CODE + "$"), VALID_LEGACY = Pattern.compile("^" + LEGACY + "$"),
-            TYPED = Pattern.compile("^" + SYMBOL + "{1,4}$");
+            TYPED = Pattern.compile("^" + SYMBOL + "{1,4}$"),
+            /** The start of a PRP file name, as an AI likes to type it: 000700, 000700-export.md, prp/000700-export.md. */
+            FILE = Pattern.compile("^(?:.*[/\\\\])?(" + CODE + ")00(?:-.*)?$");
 
     public static final String FIRST_NUMBER = "0001", LEGACY_FIRST = "01";
 
@@ -50,6 +53,8 @@ public final class PrpNumber {
     public static String parse(String typed) {
         if (typed == null) throw new NumberFormatException("not a PRP number: null");
         var s = normal(typed);
+        var file = FILE.matcher(s);
+        if (file.matches()) return file.group(1);
         if (!TYPED.matcher(s).matches()) throw new NumberFormatException("not a PRP number: " + typed.strip()
                 + " (1 to 4 symbols of 0-9 and A-Z without I and O)");
         return "0".repeat(WIDTH - s.length()) + s;

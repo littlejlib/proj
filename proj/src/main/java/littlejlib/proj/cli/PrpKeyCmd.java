@@ -17,13 +17,17 @@ import picocli.CommandLine.Parameters;
  * unique enough to identify one piece of work among every project on the machine. The terminal tab
  * name is that ticket with the task appended, so setting it also fixes what every future tab is called.
  */
-@Command(name = "key", description = "Show or set this project's short name, long name and icon (prp/proj.json)")
+@Command(name = "key", header = {"Use this to see or set the short name of the project: the billing in billing-4.",
+                    "",
+                    "  proj prp key                        shows it",
+                    "  proj prp key billing                sets it",
+                    ""})
 public class PrpKeyCmd implements Runnable {
 
     @Parameters(arity = "0..1", description = "The short name to set. With none, prints the current values")
     String key;
 
-    @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+    @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
     String dir;
 
     @Option(names = "--long-name", description = "The project's long name")

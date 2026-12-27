@@ -13,7 +13,10 @@ import java.nio.file.Path;
 import static littlejlib.proj.cli.PrpCommands.OUT;
 
 /** Moves prp folders from the legacy numbering (NN-prp-name.md) to the four-symbol one (NNNN00-name.md). */
-@Command(name = "renumber", description = "Renumber prp folders to the four-symbol base34 scheme: map, rename, rewrite references, record was")
+@Command(name = "renumber", header = {"Upkeep, once for an old project: gives its PRPs the numbers of 4 symbols, renames the files and corrects the references.",
+                    "",
+                    "  proj prp renumber --dry-run",
+                    ""})
 public class PrpRenumberCmd implements Runnable {
 
     @Option(names = {"-d", "--dir"}, description = "Project directory or its prp folder; with --depth any folder above projects")

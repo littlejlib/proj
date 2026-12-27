@@ -15,7 +15,10 @@ import java.util.List;
 import java.util.Map;
 
 /** Brings PRP files to the current head (YAML front matter, short names, uuid; old Usage Guide removed). */
-@Command(name = "upgrade", description = {
+@Command(name = "upgrade", header = {"Use this when proj says that a PRP file has an old head.",
+                    "",
+                    "  proj prp upgrade prp/000400-export.md --dry-run",
+                    ""}, description = {
         "Bring PRP main files to the current head: YAML front matter (prp_number, prp_name, prp_3_letter_name,",
         "prp_short_name, prp_uuid, conventions); the old Usage Guide block removed; the body untouched.",
         "Every file is copied to proj's prp-backups/upgrade-<time>/ first. --dry-run changes nothing."})

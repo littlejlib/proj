@@ -12,34 +12,39 @@ import picocli.CommandLine.Option;
 import java.util.Set;
 
 /** The items as they stand now, waiting-for-the-user first. Done and dropped are hidden unless asked for. */
-@Command(name = "list", aliases = "ls", description = "List work items as they stand now")
+@Command(name = "list", aliases = "ls", header = {"Use this to see what is still open in this project, or what waits for the user anywhere.",
+                    "",
+                    "  proj prp plan list                              open todos of this project",
+                    "  proj prp plan list -p 4                         only those of PRP 4",
+                    "  proj prp plan list --everywhere --for-me        questions for the user in all projects",
+                    ""})
 public class PlanListCmd implements Runnable {
 
-    @Option(names = {"-t", "--type"}, description = "Only this type: todo, discuss, confirm")
+    @Option(names = {"-t", "--type"}, paramLabel = "<type>", description = "Only this type: ${sys:proj.todo.types}")
     String type;
 
-    @Option(names = {"-s", "--status"}, description = "Only this status (default: open, blocked, hold)")
+    @Option(names = {"-s", "--status"}, paramLabel = "<status>", description = "Only this status: ${sys:proj.todo.statuses}. Left out: all but done and dropped")
     String status;
 
-    @Option(names = {"-p", "--prp"}, description = "Only items owned by or related to this PRP (number or uuid)")
+    @Option(names = {"-p", "--prp"}, paramLabel = "<prp>", description = "Only todos of this PRP, for example 4")
     String prp;
 
-    @Option(names = "--all", description = "Include done and dropped")
+    @Option(names = "--all", description = "Also those that are done or dropped")
     boolean all;
 
-    @Option(names = "--budget", description = "Stop at about this many tokens and count what was left out")
+    @Option(names = "--budget", paramLabel = "<tokens>", description = "Stop at about this many tokens and say how many todos were left out")
     long budget;
 
-    @Option(names = "--json", description = "The current state of each item as a json line")
+    @Option(names = "--json", description = "One json line for each todo")
     boolean json;
 
-    @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+    @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
     String dir;
 
-    @Option(names = "--everywhere", description = "Open items of every project proj knows (from the `proj prp find` cache), waiting-for-the-user first")
+    @Option(names = "--everywhere", description = "Of all projects, those that wait for the user first")
     boolean everywhere;
 
-    @Option(names = "--for-me", description = "With --everywhere: only the items that wait for the user (open discuss and confirm)")
+    @Option(names = "--for-me", description = "With --everywhere: only what waits for the user (type discuss or confirm)")
     boolean forMe;
 
     static final Set<String> LIVE = littlejlib.proj.track.Workplan.LIVE;
@@ -51,7 +56,7 @@ public class PlanListCmd implements Runnable {
                 var projects = Waiting.projects(PrpCommands.prpDir(dir).getParent());
                 var b = new Budget(PrpCommands.OUT, budget);
                 var lines = Waiting.everywhere(projects, forMe);
-                b.line(lines.size() + " open items in " + projects.size() + " projects with a work plan");
+                b.line(lines.size() + " open todos in " + projects.size() + " projects");
                 lines.forEach(b::line);
                 b.end();
                 return;

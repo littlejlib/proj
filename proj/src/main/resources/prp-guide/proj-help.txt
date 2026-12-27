@@ -1,0 +1,49 @@
+proj knows the projects on this machine, their PRPs (requirement documents) and todo lists, and the Claude Code conversations.
+
+Is your task about a PRP or a todo? Run first: proj prp guide
+It names the right command for each situation, on one page. Do not guess a command below this page without having seen its help.
+
+Usage: proj <command> [options]
+
+Help has three levels, and each leads to the next. You can find every detail yourself:
+  1  proj --help                  this page: which command is for what
+  2  proj <command> --help        what is inside it, for example: proj prp --help    proj prp plan --help    proj hib --help
+  3  add the next word            one command: when to use it, examples, every option, for example: proj prp plan add --help
+
+PRPs and todos (you work in a project that has a prp/ folder)
+  prp guide       First, once in a session: what to run in which situation
+  prp             Begin, find, record, hand over and close PRPs; start an agent on one   proj prp --help
+  prp plan        The todo list of a project: what is open, what waits for the user      proj prp plan --help
+
+Projects on this machine (add --json for programs)
+  list, ls        All projects   --maven --concern X --base X --paths
+  find, f         Find a project by path or maven coordinates   <terms...> --paths   (to find a PRP: proj prp find <words>)
+  info, i         Everything known about one project   [dir]
+  files, fl       Find source files by name   <terms> --exact X --ext java --paths
+  deps, d         Dependencies of a project   [dir] --local --absent --reverse
+  where           Which project provides <groupId:artifactId>
+  impact          What breaks if this project changes   [dir]
+  blocked         Projects that cannot publish until a local dependency is released
+  central         What is on Maven Central   --sweep
+  scan            Read the project folders again, when the list is out of date
+  clone, g        Clone a repository into the right folder   <url|org/repo> --base X --print
+  (--concern takes: all, maven, not-maven, not-on-central, deps-not-on-central, has-local-deps, not-on-github, no-remote, no-git)
+
+Claude Code conversations
+  cct             Search and read past conversations by what was said   proj cct find <words>
+  hib             Put conversations aside to free memory, and bring them back   proj hib ls, proj hib restore <n>
+
+Windows for a person (not for an agent: they wait for clicks)
+  open, o         Pick a project          new, n           Make a project
+  prp, p          PRPs of this project    global-prp, gp   PRPs of all projects
+  settings, s     Settings                ide, e           Open this folder in the IDE
+
+Setup
+  config, c       Read and write settings   list | get <key> | set <key> <value...> | unset | add | drop | path | edit | validate
+  workspace       Name, kind and icon of a base folder   init <dir> | list | show <dir> | icons refresh
+  ws              Folders of the groups that hold no code   scan | list
+  repobase, rb    The folders that hold the projects   (add needs --type primary|mirror|auxiliary)
+  claude          What proj installs into Claude Code   install | status
+  daemon          The background process   status | start | stop | restart | log
+  term, t         Open a terminal in a folder   [dir] --which
+  install, update, uninstall                proj itself

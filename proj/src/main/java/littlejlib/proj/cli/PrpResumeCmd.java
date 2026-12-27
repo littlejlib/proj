@@ -22,13 +22,18 @@ import java.util.List;
  * Only sessions proj itself started are here, because those are the ones whose id it minted. For
  * anything older, {@code proj cct find} searches what was said inside every session on the machine.
  */
-@Command(name = "resume", description = "Resume the claude-code session recorded against a PRP")
+@Command(name = "resume", header = {"Use this when the user wants an earlier conversation on a PRP opened again. It opens a running agent.",
+                    "To read what was said there, use: proj prp recall 4",
+                    "",
+                    "  proj prp resume 4",
+                    "  proj prp resume 4 --list             the sessions it could open",
+                    ""})
 public class PrpResumeCmd implements Runnable {
 
-    @Parameters(arity = "0..1", description = "PRP index, e.g. 32. Defaults to the one this session opened on")
+    @Parameters(arity = "0..1", paramLabel = "<prp>", description = PrpHelp.PRP_OR_LATEST)
     String index;
 
-    @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+    @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
     String dir;
 
     @Option(names = "--session", description = "Session id or a prefix of one. Defaults to the most recent")

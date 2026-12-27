@@ -60,6 +60,8 @@ public class SmokePrpNumbers {
         }
         check("A0".equals(PrpNumber.parseLegacy("ao")) && "04".equals(PrpNumber.parseLegacy("4")), "legacy parse");
         check(PrpNumber.same("55", "55") && PrpNumber.same("55", "0055") && PrpNumber.same("1m", "001M") && !PrpNumber.same("1M", "1M0Z"), "same()");
+        check(PrpNumber.same("000700", "0007") && PrpNumber.same("prp/000700-export.md", "0007") && PrpNumber.same("002H00", "002H")
+                && !PrpNumber.same("000702", "0007") && !PrpNumber.same("700", "0007"), "same() takes the start of the PRP's file name");
         check(PrpNumber.same("a0", "A0") && PrpNumber.same("a0", "00A0") && !PrpNumber.same("zzzzz", "ZZZZ"), "same() per scheme");
         System.out.println("  pass  parsing");
     }

@@ -9,49 +9,54 @@ import picocli.CommandLine.Parameters;
 
 import java.util.List;
 
-@Command(name = "add", description = "Add a work item; prints its id")
+@Command(name = "add", header = {"Use this when something is to be done, asked or tried and not right now: one command for each wish. Then name the id it prints in your answer to the user.",
+                    "",
+                    "  proj prp plan add \"Sort the invoices by date\" -p 4",
+                    "  proj prp plan add \"Keep the old log format?\" -t discuss -p 4",
+                    "  proj prp plan add \"Call the new parser\" -p 4 --after exporter#5",
+                    ""})
 public class PlanAddCmd implements Runnable {
 
-    @Parameters(arity = "1..*", description = "The title, at most " + Workplan.MAX_TITLE + " characters")
+    @Parameters(arity = "1..*", paramLabel = "<title>", description = "What is to be done, in one line of at most " + Workplan.MAX_TITLE + " characters")
     List<String> title;
 
-    @Option(names = {"-t", "--type"}, defaultValue = "todo", description = "todo (default), discuss, confirm")
-    String type;
-
-    @Option(names = {"-p", "--prp"}, description = "The owning PRP: a number in this project or a uuid")
+    @Option(names = {"-p", "--prp"}, paramLabel = "<prp>", description = PrpHelp.PRP + ": the PRP it belongs to. Give it whenever there is one")
     String prp;
 
-    @Option(names = "--related", description = "Related PRPs (numbers or uuids); repeatable or comma separated")
-    List<String> related;
+    @Option(names = {"-t", "--type"}, paramLabel = "<type>", defaultValue = "todo", description = "todo: work for an agent (when left out). discuss: a question for the user. confirm: the user should try it and say if it works")
+    String type;
 
-    @Option(names = "--after", description = "What this one waits for: ids of this project, or Project#id of another (checked; stored with the project's uuid); repeatable or comma separated")
-    List<String> after;
-
-    @Option(names = "--blocks", description = "Items that wait for this one: ids, or Project#id of another project (written into that project's plan)")
-    List<String> blocks;
-
-    @Option(names = "--detail", description = "One to three sentences, at most " + Workplan.MAX_DETAIL + " characters")
+    @Option(names = "--detail", paramLabel = "<text>", description = "More about it: one to three sentences, at most " + Workplan.MAX_DETAIL + " characters")
     String detail;
 
-    @Option(names = "--ref", description = "A file, commit or url; repeatable")
+    @Option(names = "--ref", paramLabel = "<ref>", description = "A file, commit or url with more about it; may be repeated")
     List<String> refs;
 
-    @Option(names = "--owner", description = "Who acts on it: user, agent, a PRP")
+    @Option(names = "--after", paramLabel = "<ids>", description = "It must wait for these todos: 28,29 in this project, exporter#5 in another")
+    List<String> after;
+
+    @Option(names = "--blocks", paramLabel = "<ids>", description = "These todos must wait for this one: 28,29 in this project, exporter#5 in another (written into that plan)")
+    List<String> blocks;
+
+    @Option(names = "--related", paramLabel = "<prps>", description = "Other PRPs it touches: 4,5")
+    List<String> related;
+
+    @Option(names = "--owner", paramLabel = "<who>", description = "Who does it: user, agent, or a PRP")
     String owner;
 
-    @Option(names = "--source", description = "Who asked for it and when, e.g. \"user 2026-11-21 05:10 EET\"")
+    @Option(names = "--source", paramLabel = "<who, when>", description = "Who asked for it and when: \"user 2026-11-21 05:10 EET\"")
     String source;
 
-    @Option(names = "--tag", description = "Importance: critical, infra (default when not given), extra")
+    @Option(names = "--tag", paramLabel = "<tag>", description = "How important: ${sys:proj.todo.tags}. Left out: infra")
     String tag;
 
-    @Option(names = "--uses", description = "Shared resources: never run together with another item using one, e.g. git:billing-core, account:free*2; repeatable or comma separated")
+    @Option(names = "--uses", paramLabel = "<names>", description = "Things only one todo at a time may use, such as git:billing-core; account:free*2 allows two. Todos with the same name never run together")
     List<String> uses;
 
-    @Option(names = "--session", description = "Session id. Defaults to CLAUDE_CODE_SESSION_ID")
+    @Option(names = "--session", paramLabel = "<session>", description = PrpHelp.SESSION)
     String session;
 
-    @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+    @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
     String dir;
 
     @Override
@@ -64,6 +69,8 @@ public class PlanAddCmd implements Runnable {
             var added = Workplan.add(prpDir, draft);
             PlanCli.blocks(prpDir, added.id(), blocks, Session.current(session));
             PrpCommands.OUT.println(added.id() + "  " + added.type() + "  " + added.title());
+            PrpCommands.ERR.println("added as " + PlanCli.projectName(prpDir) + "#" + added.id() + ". Name this id in your answer to the user."
+                    + ("todo".equals(added.type()) ? " When you begin with it: proj prp plan set " + added.id() + " -s doing" : ""));
         });
     }
 }

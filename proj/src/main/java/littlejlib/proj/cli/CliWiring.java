@@ -17,6 +17,7 @@ public final class CliWiring {
         root.getCommandSpec().name("proj");
         root.getCommandSpec().version(versionLine());
         addHelp(root);
+        PrpHelp.style(root);
         root.setOut(out);
         root.setErr(err);
         root.setParameterExceptionHandler(CliWiring::onBadInput);
@@ -56,6 +57,12 @@ public final class CliWiring {
         var cmd = ex.getCommandLine();
         var err = cmd.getErr();
         err.println("proj: " + ex.getMessage());
+        var meant = PrpHelp.meant(cmd, args);
+        if (meant != null) {
+            err.println("You mean: " + meant + "   (see " + meant + " --help)");
+            err.flush();
+            return cmd.getCommandSpec().exitCodeOnInvalidInput();
+        }
         CommandLine.UnmatchedArgumentException.printSuggestions(ex, err);
         err.println("Try '" + cmd.getCommandSpec().qualifiedName(" ") + " --help' for its options.");
         err.flush();

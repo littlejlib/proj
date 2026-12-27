@@ -17,7 +17,10 @@ import java.util.List;
  * Rebuilds prp/index.jsonl (a cache) from the files, reports stale lines, or migrates a hand-kept
  * 00-prp.index.md. With --depth it does the same for every prp folder below the folder.
  */
-@Command(name = "index", description = "Rebuild prp/index.jsonl from the PRP files; --check reports stale lines; --migrate imports 00-prp.index.md")
+@Command(name = "index", header = {"Upkeep, rarely needed: writes prp/index.jsonl, a cache of this project's PRPs, new from the files. To see the PRPs use proj prp list.",
+                    "",
+                    "  proj prp index",
+                    ""})
 public class PrpIndexCmd implements Runnable {
 
     @Option(names = {"-d", "--dir"}, description = "Project directory or its prp folder; with --depth any folder above projects")

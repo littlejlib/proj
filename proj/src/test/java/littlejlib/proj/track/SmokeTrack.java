@@ -75,7 +75,7 @@ public class SmokeTrack {
         check(now.get(1L).status().equals("done") && now.get(1L).type().equals("todo"), "last line wins");
         check(Workplan.history(prp, 1).size() == 3, "history kept");
         check(Workplan.lines(prp).size() == 5, "every change is one appended line");
-        expectFail(() -> Workplan.add(prp, new Item().type("todo").title("x").deps(List.of(99L))), "no item 99");
+        expectFail(() -> Workplan.add(prp, new Item().type("todo").title("x").deps(List.of(99L))), "no todo 99");
         expectFail(() -> Workplan.set(prp, 2, i -> i.status("finished"), null), "status must be");
         Workplan.set(prp, 1, i -> i.deps(List.of(2L)), null);
         var problems = WorkplanCheck.problems(Workplan.current(prp), PrpRefs.of(prp));

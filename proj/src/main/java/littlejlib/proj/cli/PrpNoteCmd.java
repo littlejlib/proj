@@ -10,26 +10,40 @@ import picocli.CommandLine.Parameters;
 import java.util.List;
 
 /** Adds one line to a PRP's timeline. This is how an agent records status now, instead of editing NN-prp.status.md. */
-@Command(name = "note", description = "Add a note to a PRP's timeline (NN-prp.status.jsonl): what was built, tested, decided, handed over")
+@Command(name = "note", header = {"Use this when something happened that a later session must know. One line; details go into a file named with --ref.",
+                    "Something still to be done, or a question for the user, is not a note: proj prp plan add",
+                    "",
+                    "  proj prp note 4 \"Totals are rounded once, at the end\" -k decision",
+                    "  proj prp note 4 \"Import of 200 files runs\" -k tested --ref prp/000402-test.md",
+                    "  proj prp note 4 \"PDF export is in use\" -k closed          closes the PRP",
+                    ""})
 public class PrpNoteCmd implements Runnable {
 
-    @Parameters(index = "0", description = "PRP index")
+    @Parameters(index = "0", paramLabel = "<prp>", description = PrpHelp.PRP)
     String index;
 
-    @Parameters(index = "1..*", arity = "1..*", description = "The note, at most " + Timeline.MAX_TEXT + " characters")
+    @Parameters(index = "1..*", arity = "1..*", paramLabel = "<text>", description = "The note, one line of at most " + Timeline.MAX_TEXT + " characters")
     List<String> text;
 
-    @Option(names = {"-k", "--kind"}, description = "note (default), decision, scope, question, handover, built, tested, "
-            + "confirmed (only after the user said so), stalled, closed, start, resume, log")
+    @Option(names = {"-k", "--kind"}, paramLabel = "<kind>", description = {
+            "decision  the user decided or answered something",
+            "scope     the user made the PRP larger, smaller or different",
+            "built     you built it",
+            "tested    you ran it for real and it worked",
+            "confirmed the user said that it works",
+            "stalled   it cannot go on",
+            "handover  what the next session must do first",
+            "closed    the PRP is done; this closes it",
+            "Left out: note. All kinds: ${sys:proj.note.kinds}"})
     String kind;
 
-    @Option(names = "--ref", description = "A file, commit, item id or PRP this note points at; repeatable")
+    @Option(names = "--ref", paramLabel = "<ref>", description = "A file, commit, todo or PRP with the details; may be repeated")
     List<String> refs;
 
-    @Option(names = "--session", description = "Session id. Defaults to CLAUDE_CODE_SESSION_ID")
+    @Option(names = "--session", paramLabel = "<session>", description = PrpHelp.SESSION)
     String session;
 
-    @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+    @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
     String dir;
 
     @Override
@@ -42,6 +56,8 @@ public class PrpNoteCmd implements Runnable {
                     Session.current(session));
             littlejlib.proj.prp.PrpHead.onWork(entry.getMainFile(), n.kind());
             PrpCommands.OUT.println(entry.getIndex() + "  " + Now.shown(n.at()) + "  " + n.kind() + "  " + n.text());
+            if ("question".equals(n.kind())) PrpCommands.ERR.println("nobody is shown this question. For the user to be asked: proj prp plan add \"<question>\" -t discuss -p " + entry.getIndex());
+            if ("closed".equals(n.kind())) PrpCommands.ERR.println("PRP " + entry.getIndex() + " is closed. If not done in this session yet: proj prp logs " + entry.getIndex() + " and proj prp instructions " + entry.getIndex());
         });
     }
 }

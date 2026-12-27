@@ -10,16 +10,20 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 
-@Command(name = "show", description = "One work item in full; --history adds every earlier state")
+@Command(name = "show", header = {"Use this to read everything about one todo.",
+                    "",
+                    "  proj prp plan show 31",
+                    "  proj prp plan show 31 --history",
+                    ""})
 public class PlanShowCmd implements Runnable {
 
-    @Parameters(index = "0", description = "Item id")
+    @Parameters(index = "0", paramLabel = "<id>", description = PrpHelp.ID)
     long id;
 
-    @Option(names = "--history", description = "Every state the item went through, oldest first")
+    @Option(names = "--history", description = "Also every earlier state, oldest first")
     boolean history;
 
-    @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+    @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
     String dir;
 
     @Override
@@ -27,7 +31,7 @@ public class PlanShowCmd implements Runnable {
         TrackCli.run(() -> {
             var prpDir = PrpCommands.prpDir(dir);
             var item = Workplan.current(prpDir).get(id);
-            if (item == null) throw new IllegalArgumentException("no item " + id);
+            if (item == null) throw new IllegalArgumentException(PlanCli.noTodo(id, prpDir));
             var b = new Budget(PrpCommands.OUT, 0);
             Views.item(b, item, PrpRefs.of(prpDir));
             if (history) for (var h : Workplan.history(prpDir, id))

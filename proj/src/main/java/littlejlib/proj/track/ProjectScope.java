@@ -55,7 +55,7 @@ public final class ProjectScope {
         if (seen != null && Files.isDirectory(seen.dir())) return seen;
         var hit = match(token, known());
         if (hit == null) hit = match(token, fromIndex(GlobalIndex.rebuild(List.of())));
-        if (hit == null) throw new IllegalArgumentException("no project named " + token + " (uuid, short name, alias or path)");
+        if (hit == null) throw new IllegalArgumentException("no project named " + token + ". Give its short name, uuid or folder; an unknown project becomes known with: proj prp find --rescan");
         RESOLVED.put(token.strip().toLowerCase(Locale.ROOT), hit);
         RESOLVED.put(hit.name().toLowerCase(Locale.ROOT), hit);
         if (hit.uuid() != null) RESOLVED.put(hit.uuid(), hit);

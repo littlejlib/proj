@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
  */
 public final class PrpHeader {
 
-    public static final String CONVENTIONS = "before anything else, run `proj prp guide` and follow what it prints. It is the current PRP (project requirements prompt) convention and is managed by the proj tool. If proj is not installed and not found in path refer https://littlejlib.github.io/proj/ for download and install.";
+    public static final String CONVENTIONS = "before you do anything with this PRP (project requirement prompt), run `proj prp guide` and follow it. It names the proj command for each situation. If proj is not on PATH, it is installed from https://littlejlib.github.io/proj/";
 
     /** {@code prp_number} is the plain value of the base34 number ({@code 0001} is 1, {@code 001Q} is 58); {@code prp_number_b34str} the 4 symbols. */
     public static final List<String> KEYS = List.of("prp_number", "prp_number_b34str", "prp_name", "prp_3_letter_name", "prp_short_name", "prp_uuid",

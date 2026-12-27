@@ -21,22 +21,26 @@ import picocli.CommandLine.Parameters;
  * the previous session's conversation (the human's words and Claude's text replies, no tool calls,
  * no tool output, no code). Replaces "read the last 10 percent of the log".
  */
-@Command(name = "recall", description = "Print the PRP's state and the previous session's conversation within a token budget")
+@Command(name = "recall", header = {"Use this first when you begin or go on with a PRP: it prints where the PRP stands, its open todos and what was said in the session before yours.",
+                    "",
+                    "  proj prp recall 4",
+                    "  proj prp recall 4 --list          its sessions with the time of the last sign of life; this also shows whether an agent you started has begun",
+                    ""})
 public class PrpRecallCmd implements Runnable {
 
-    @Parameters(arity = "0..1", description = "PRP index. Defaults to the PRP this session opened on")
+    @Parameters(arity = "0..1", paramLabel = "<prp>", description = PrpHelp.PRP_OR_LATEST)
     String index;
 
-    @Option(names = "--budget", description = "Tokens to spend (characters / 4). Default " + Recall.DEFAULT_BUDGET)
+    @Option(names = "--budget", paramLabel = "<tokens>", description = "How much to print at most. Left out: " + Recall.DEFAULT_BUDGET + " tokens")
     long budget = Recall.DEFAULT_BUDGET;
 
-    @Option(names = "--session", description = "Recall this session (id or prefix) instead of the newest earlier one")
+    @Option(names = "--session", paramLabel = "<session>", description = "Another session than the one before yours: its id or the first symbols of it")
     String session;
 
-    @Option(names = "--list", description = "List the sessions known for this PRP, newest first, and stop")
+    @Option(names = "--list", description = "Only list the sessions of this PRP that have a conversation, newest first")
     boolean list;
 
-    @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+    @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
     String dir;
 
     @Override
@@ -47,6 +51,7 @@ public class PrpRecallCmd implements Runnable {
             var all = RecallSource.of(prpDir, entry);
             var current = Session.current(null);
             if (list) {
+                if (all.isEmpty()) PrpCommands.OUT.println("no session of PRP " + entry.getIndex() + " has a conversation yet. An agent started a minute ago and not here: ask the user to look at its tab");
                 all.forEach(s -> PrpCommands.OUT.println(s.sessionId() + "  " + Now.shown(s.modified())
                         + "  " + s.file() + (s.sessionId().equals(current) ? "  (this session)" : "")));
                 return;
@@ -61,7 +66,7 @@ public class PrpRecallCmd implements Runnable {
             if (!open.isEmpty()) {
                 var ib = new Budget(PrpCommands.OUT, statusShare);
                 var forUser = open.stream().filter(Waiting::forUser).count();
-                ib.line("open work items of this PRP: " + open.size() + (forUser > 0 ? ", " + forUser + " waiting for the user (ask them)" : ""));
+                ib.line("open todos of this PRP: " + open.size() + (forUser > 0 ? ", " + forUser + " waiting for the user (ask them)" : ""));
                 for (var i : open) ib.line("  #" + i.id() + "  " + i.type() + "  " + i.status() + "  " + Budget.cut(i.title(), Views.TITLE_SHOWN));
                 ib.end();
             }

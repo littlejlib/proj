@@ -9,25 +9,29 @@ import picocli.CommandLine.Parameters;
  * How a PRP relates to another, stored by the other PRP's uuid in NN-prp.meta.json so it survives
  * renames and moves. The inverse ("superseded-by" seen from 48) is derived by the index, not written twice.
  */
-@Command(name = "relate", description = "Record how a PRP relates to another (NN-prp.meta.json)")
+@Command(name = "relate", header = {"Use this when one PRP belongs to another: it came out of it, replaces it, or must wait for it.",
+                    "",
+                    "  proj prp relate 9 supersedes 4         PRP 9 replaces PRP 4", "  proj prp relate 9 parent 4             PRP 4 is the parent of 9",
+                    "  proj prp relate 9 depends-on 4",
+                    ""})
 public class PrpRelateCmd implements Runnable {
 
-    @Parameters(index = "0", description = "PRP index")
+    @Parameters(index = "0", paramLabel = "<prp>", description = PrpHelp.PRP)
     String index;
 
-    @Parameters(index = "1", description = "parent, child, supersedes, superseded-by, depends-on, blocks, reports-to, sibling, related")
+    @Parameters(index = "1", paramLabel = "<relation>", description = "What the other PRP is to the first. One of: ${sys:proj.prp.relations}")
     String kind;
 
-    @Parameters(index = "2", description = "The other PRP: a number in this project, or its whole uuid")
+    @Parameters(index = "2", paramLabel = "<other prp>", description = "The other PRP: its number, or for another project its uuid (proj prp find shows it)")
     String target;
 
-    @Option(names = "--note", description = "A few words on the relation")
+    @Option(names = "--note", paramLabel = "<text>", description = "A few words about it")
     String note;
 
-    @Option(names = "--remove", description = "Remove the relation to that PRP instead")
+    @Option(names = "--remove", description = "Take the relation away")
     boolean remove;
 
-    @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+    @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
     String dir;
 
     @Override

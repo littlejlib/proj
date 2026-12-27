@@ -16,10 +16,13 @@ import java.util.List;
  * The uuid of a PRP, which lives in the PRP file. With an index it prints that PRP's uuid (writing it
  * first if the file has none); with {@code --backfill} it gives every PRP without one a uuid.
  */
-@Command(name = "uuid", description = "Show a PRP's uuid, or give every PRP that has none a uuid (--backfill)")
+@Command(name = "uuid", header = {"Use this to get the uuid of a PRP: the name that stays when a project is renamed or moved.",
+                    "",
+                    "  proj prp uuid 4",
+                    ""})
 public class PrpUuidCmd implements Runnable {
 
-    @Parameters(arity = "0..1", description = "PRP index. Defaults to the PRP this session opened on")
+    @Parameters(arity = "0..1", paramLabel = "<prp>", description = PrpHelp.PRP_OR_LATEST)
     String index;
 
     @Option(names = {"-d", "--dir"}, description = "Project directory, its prp folder, or with --backfill any folder above projects")

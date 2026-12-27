@@ -64,14 +64,14 @@ public class ClaudeCli implements Runnable {
 
         @Override
         public void run() {
-            PrpCommands.OUT.println("This project keeps PRPs (requirement documents) in prp/. Before any work on a PRP, run `proj prp guide` and follow it. "
-                    + "Never run `proj prp agent` without the user's yes for that PRP.");
+            PrpCommands.OUT.println("This project has PRPs (requirement documents) in prp/ and one todo list. Before you work on a PRP, run `proj prp guide` once: it names the command for each situation. "
+                    + "What the user wants and you do not do right now: `proj prp plan add \"<what>\" -p <PRP number>`. Start another agent (`proj prp agent`) only after the user's yes to that PRP.");
             try {
                 var dir = System.getenv("CLAUDE_PROJECT_DIR");
                 var project = Path.of(dir == null || dir.isBlank() ? System.getProperty("user.dir") : dir);
                 var waiting = Waiting.open(project.resolve("prp"), null).stream().filter(Waiting::forUser).count();
-                if (waiting > 0) PrpCommands.OUT.println(waiting + " work items in this project wait for the user (questions to ask, points to discuss): "
-                        + "`proj prp plan list -t confirm` and `-t discuss`. Raise them when they bear on the work.");
+                if (waiting > 0) PrpCommands.OUT.println(waiting + " todos of this project wait for the user. To see them: `proj prp plan list -t discuss` (questions) and `-t confirm` (to try). "
+                        + "Ask the user about those that touch your work.");
             } catch (Exception ignored) {
                 // a hook must never stop a session from starting
             }

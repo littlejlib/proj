@@ -12,49 +12,52 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 /** The work items of one or several projects as one graph: what waits on the user, what can start, the path to a goal. */
-@Command(name = "report", description = {
-        "The work plan of one or several projects as one graph, computed from the files (no AI).",
-        "Agents: --format json --jq '<program>' filters inside proj, as gh --jq does; --format md for reading.",
-        "Example: proj prp plan report --with billing,ledger --goal billing:31 --format json --jq '.items[] | select(.startNow) | .key'"})
+@Command(name = "report", header = {"Use this to see the plans of several projects as one picture: what waits for the user, what can start now, the way to a goal. For one project, plan list is enough.",
+                    "",
+                    "  proj prp plan report --with billing,exporter",
+                    "  proj prp plan report --with billing,exporter --goal billing#31",
+                    "  proj prp plan report --with billing,exporter --format json --jq '.items[] | select(.startNow) | .key'",
+                    "  proj prp plan report --with billing,exporter --url        the page where the user can read and answer it",
+                    ""})
 public class PlanReportCmd implements Runnable {
 
-    @Option(names = "--with", description = "Projects: short name, alias, uuid or path; comma separated. Default: this project")
+    @Option(names = "--with", paramLabel = "<projects>", description = "Names of projects, with commas between. Left out: this project")
     List<String> with;
 
-    @Option(names = "--no-follow", description = "Do not add the projects that items point at")
+    @Option(names = "--no-follow", description = "Leave out the projects that todos point at")
     boolean noFollow;
 
-    @Option(names = "--prp", description = "Only items owned by or related to these PRPs: ticket (billing-7), uuid or was:<old>")
+    @Option(names = "--prp", paramLabel = "<prps>", description = "Only todos of these PRPs, written with the project: billing-4")
     List<String> prp;
 
-    @Option(names = "--goal", description = "The goal item for the path: Project:id or Project#id")
+    @Option(names = "--goal", paramLabel = "<todo>", description = "Show the way to this todo: billing#31")
     String goal;
 
-    @Option(names = "--tag", description = "Only these importances: critical, infra, extra")
+    @Option(names = "--tag", paramLabel = "<tags>", description = "Only these: ${sys:proj.todo.tags}")
     List<String> tag;
 
-    @Option(names = "--done", description = "Include done and dropped items")
+    @Option(names = "--done", description = "Also todos that are done or dropped")
     boolean done;
 
-    @Option(names = "--panel", description = "md only: waiting, ready, doing, path, resources, problems, loose")
+    @Option(names = "--panel", paramLabel = "<parts>", description = "With md, only these parts: waiting, ready, doing, path, resources, problems, loose")
     List<String> panel;
 
-    @Option(names = "--format", defaultValue = "md", description = "md (default), json, jsonl (one item per line), html (read-only, for a record or a test; the live page is the daemon's)")
+    @Option(names = "--format", defaultValue = "md", paramLabel = "<format>", description = "md (when left out), json, jsonl (one todo per line), html (a copy for the record; --url gives the live page)")
     String format;
 
-    @Option(names = "--jq", description = "A jq program applied to the json; strings print raw, one result per line")
+    @Option(names = "--jq", paramLabel = "<program>", description = "Filter the json with a jq program; no separate jq is needed")
     String jq;
 
     @Option(names = "--pretty", description = "Indent the json")
     boolean pretty;
 
-    @Option(names = "--url", description = "Print the live page's address for this scope (served by the daemon)")
+    @Option(names = "--url", description = "Print the address of the live page")
     boolean url;
 
     @Option(names = "--open", description = "Open the live page in the browser")
     boolean open;
 
-    @Option(names = {"-d", "--dir"}, description = "Project directory, or its prp folder")
+    @Option(names = {"-d", "--dir"}, paramLabel = "<folder>", description = PrpHelp.DIR)
     String dir;
 
     @Override
@@ -95,7 +98,7 @@ public class PlanReportCmd implements Runnable {
                 case "jsonl" -> ReportText.jsonl(data);
                 case "md" -> ReportText.markdown(data, q.panels());
                 case "html" -> littlejlib.proj.report.ReportPage.render(data, q, null);
-                default -> throw new IllegalArgumentException("format is md, json or jsonl");
+                default -> throw new IllegalArgumentException("--format is md, json, jsonl or html");
             });
         });
     }

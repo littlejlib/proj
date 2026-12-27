@@ -1,64 +1,104 @@
-# PRP conventions
+# How to work with PRPs
 
-This text is the current convention for working on a PRP. It replaces any older "Usage Guide" block that a PRP file still carries, and any older instructions about PRPs: where they differ, follow this. There is NO `00-prp.index.md` to maintain, NO `/export` slash command for logs, and NO status markdown file to write.
+A PRP (Project Requirement Prompt) is one requirement of a project: a file in the project's `prp/` folder that says what the user wants. `proj` keeps the PRPs, their history and the project's todo list. This text is the current convention; where an older text about PRPs differs (a "Usage Guide" block, `00-prp.index.md`, `/export`, a status markdown file), follow this one.
 
-A PRP (Project Requirement Prompt) is one requirement of a project. Its files are in the project's `prp/` folder.
+`<PRP>` below is the number of the PRP you work on: the first 4 symbols of its file name without the leading zeros. `prp/000400-export.md` is PRP 4, `prp/002H00-help.md` is PRP 2H. `<id>` is the number proj gave a todo (a todo is also called work item).
 
-## Numbers and names
+## Finding more by yourself
 
-- A PRP number is 4 symbols of base34: 0-9 then A-Z without I and O, upper case, counted 0001, 0002 .. 0009, 000A .. 000Z, 0010 ... proj accepts any width and case (`7`, `07`, `0007`, `a3`).
-- The project's short name is in `prp/proj.json` (`name`, with a 3-letter and a 4-letter alias). A ticket is `<name>-<number>`, shown with leading zeros dropped to the width the project needs: `billing-7`, or `billing-07` once the project has more than 33 PRPs. Terminal tabs are named `<ticket>-<task>`.
-- An old 2-character number (from before 2026-11-21) is found with `proj prp find was:<old number>`; each PRP's meta.json keeps `was`.
+This page holds what you need on most days. Is what you need not here word for word, do not guess an option or a value: go down one level first. Reading help changes nothing.
+- `proj prp --help` all commands, `proj prp plan --help` those of the todo list
+- `proj prp <command> --help`, for example `proj prp plan set --help`: when to use it, examples, every option and every value it takes
+- An error message names the command that puts it right.
 
-## The files of PRP 0007 (the first 4 symbols are the PRP, the next 2 the slot)
+## What to run, and when
 
-- `000700-<name>.md`: the requirement, written by the user. Do not edit it. Only proj writes into it (the front matter at the top, and `<user-instructions>` blocks added by `proj prp instructions`; those are the user's own words, inserted by a tool, not an AI edit). A PRP is never renamed to close it: closing is `prp_status: closed` in the front matter.
-- Its front matter: `prp_number` (plain number), `prp_number_b34str` ("0007"), `prp_name`, `prp_short_name` (names the terminal tab: `<ticket>-<short name>`), `prp_3_letter_name` (unique in the project), `prp_uuid`, `prp_status`, `created_utc`, `last_worked_on_utc`, `conventions`. proj suggests the two short names when it creates the PRP; the user may rename them in the file. `prp_status` is one of `new`, `in_progress`, `in_review` (built, waiting for the user to confirm), `on_hold` (paused by choice), `blocked` (waiting on something outside), `closed`, `cancelled` (dropped without doing it); anything else is refused. The two times are quoted UTC (`"2026-11-22T06:35:00Z"`). proj sets all three itself: a note, a session start or resume, or a status change moves the status where it belongs and stamps `last_worked_on_utc` (at most hourly); an older PRP gets the keys the next time proj touches it. Set the status by hand with `proj prp set-status <number> <value>`. A PRP the user has open in notepadfx is changed only through notepadfx, never on disk.
-- `000701.status.jsonl`: the PRP's timeline (what was done, tested, decided), one line per note, each naming the session that wrote it. Write to it ONLY with `proj prp note`; read it with `proj prp status 7`. An older `000701.status.md` may exist: read it as history, never add to it.
-- `000701.meta.json`: summary and relations to other PRPs: `proj prp summary`, `proj prp relate`.
-- `000702-<what>.md`, `000703-<what>.md` ...: your own notes, reports, drafts and data for this PRP, in the next free slot. Put such files here, never in the project root.
-- `0007ZZ-01.logs.jsonl`: session logs, written by `proj prp logs`.
-- Project files: `workplan.jsonl` (work items, `proj prp plan`), `index.jsonl` (a cache, `proj prp index`; never edit), `proj.json`, `renumber-map.jsonl` (old to new names).
+You begin or go on with a PRP: read its file, then
+- `proj prp recall <PRP>` prints where it stands, its open todos and what was said in the session before.
 
-## Before starting
+The user asks for something and you do not do it right now:
+- `proj prp plan add "Sort the invoices by date" -p <PRP>` keeps it as a todo of your PRP. One command for each wish: three wishes, three commands. Then name the new ids in your answer to the user.
+- This is the project's todo list. Keep no other list, in no file of your own.
 
-1. Read the PRP file (and an older status markdown file if there is one).
-2. Run `proj prp recall <number>` and read the output: where the PRP stands and what was said in the previous session, within a token budget.
-3. Ask the user the open questions before building. Write the answers into the timeline (`-k decision`) so they are not asked again.
+You need something from the user, and they are not answering now:
+- a question: `proj prp plan add "Keep the old log format?" -t discuss -p <PRP>`
+- something they should try and confirm: `proj prp plan add "Try the new login" -t confirm -p <PRP>`
+- Every new session in this project is told how many of these wait. A question written as a note is shown to nobody.
 
-## While working
+You work on a todo:
+- begin: `proj prp plan set <id> -s doing`, before the work. If proj refuses because another session holds something it needs, stop and tell the user.
+- finished: `proj prp plan set <id> -s done`. Stopped halfway: `-s open`. Not wanted any more: `-s dropped`.
+- it must wait for other todos: `proj prp plan set <id> --after <other id>`, for one of another project `--after exporter#5`
 
-- Record progress with `proj prp note <number> "<one line>" -k <kind>`. Kinds: note, decision, scope, question, handover, built, tested, stalled, closed, and confirmed ONLY after the user said it works. At most 280 characters: put any detail in a sub-file and add `--ref <file>`. Write rarely and tersely. Compiling or passing tests is not success; a real run or the user confirms (see "When a PRP is done").
-- When the user changes or widens the scope, record it with `-k scope`.
-- Work items of the project: `proj prp plan add "<title>" -t todo|discuss|confirm -p <number>`, `proj prp plan list`, `proj prp plan set <id> -s done`.
-  - Importance: `--tag critical|infra|extra`. Waits for: `--after 3,billing#5` (an id here, or `Project#id` in another project); `--blocks billing#7` makes that item wait for this one.
-  - Never run together: `--uses git:billing-core` (a shared resource: a repository, a document, an account; `account:free*2` lets two at once).
-  - More on an item: `--detail "<one to three sentences>"` and `--ref <file, commit or url>` (repeatable); `plan set` replaces both.
-  - Every command explains its own options: `proj prp plan add --help`.
-  - Starting an item: `proj prp plan set <id> -s doing` FIRST, before working on it. If proj refuses because a live item holds a resource, stop and report; do not use `--force`. Set `done` (or `open`) when you stop.
-  - The plan of several projects as one graph: `proj prp plan report --with billing,ledger --goal billing:31 --format md`; for filtering, `--format json --jq '<program>'` (no separate jq needed). The user reads and answers it at `http://127.0.0.1:8688/report?with=...`; his answers arrive as items set done with `reply` and source `user ... (web)`, and as decision notes on the PRP.
-- Other PRPs: `proj prp find <words | ticket | uuid>`, `proj prp status <number>`.
-- Keep confidential data out of PRP files and notes (prefer paths relative to the user's home). Keep the `prp/` folder out of git.
+Something happened that a later session must know: one line, at most 280 characters.
+- `proj prp note <PRP> "Totals are rounded once, at the end" -k decision` the user decided or answered something
+- `-k scope` the user made the PRP larger, smaller or different
+- `-k built` you built it; `-k tested` you ran it for real and it worked; `-k confirmed` only after the user said it works
+- `-k stalled` it cannot go on; `-k handover` what the next session must do first; no `-k` for anything else
+- Details go into a file of the PRP (for PRP 4 `prp/000402-<what>.md`), named with `--ref`.
 
-## Splitting work
+You want to see:
+- what is open in this project: `proj prp plan list`; of one PRP: `proj prp plan list -p <PRP>`
+- what waits for the user in all projects: `proj prp plan list --everywhere --for-me`
+- one PRP in short: `proj prp status <PRP>`; all PRPs of this project: `proj prp list --open-only`
+- a PRP made lately (today, this week), in any project: `proj prp find invoice export --rescan`
+- an older PRP, in any project: `proj prp find invoice export`. This searches a stored list, which does not have the new ones.
 
-- A long instruction that touches several projects, or holds several separate pieces of work, is split into PRPs, one per owning project: say so and propose the split before acting on it. Create each with `proj prp new "<name>" --dir <project>`. Each child PRP carries the context (what it serves, who waits for it) and the user's instruction VERBATIM in a fenced block, never a paraphrase. The parent's timeline gets a short handover note. State the order when one strand needs another's output.
-- A defect found in another project of the user (a library, a tool, a build plugin) gets a PRP in the project that owns it, in the same session: what happened with the exact error, how to reproduce it, who else is affected, the workaround in place and where to delete it later, and what proves the fix (a test that fails on the old version and passes on the new). Mark the workaround in the consuming code with the PRP it waits for.
+The work belongs to another project (a fault in its code, a feature it must get):
+- `proj prp new "Parser fails on empty lines" --dir D:/work/exporter` makes a PRP there. You need no permission for that; it changes nothing in their code. `--dir` takes the folder of that project, not its name. Write into the new file: what happened with the exact error, how to repeat it, your workaround, and how one sees that it is fixed.
 
-## Agents
+The user pauses, resumes or drops a PRP: `proj prp set-status <PRP> on_hold` (or `in_progress`, `cancelled`).
 
-- NEVER run `proj prp agent` (without `--print`) unless the user said yes to that exact PRP and project in this conversation. The agent it starts can act without permission prompts, in a tab nobody may be watching. Approval for one child is not approval for its siblings. `--print` shows the command and launches nothing. Settle open questions in the PRP before a launch: a child cannot ask the user.
-- Sub-agents (inside this session) suit short lookups whose answer comes straight back. Long or batch work that should survive this session goes to a child PRP. Either way, the worker appends its output to a file after every item, so a stop leaves everything done so far on disk.
-- A child that has reported done, been checked, and written its logs can be closed to free memory, only when the user agreed to that in advance.
+## Todo or PRP
 
-## When a PRP is done (no endless review)
+A todo is one step or wish, kept with one command. A PRP is a requirement of its own that needs a page of text: a large new feature, or work in another project. When in doubt make a todo. A long instruction that touches several projects becomes one PRP per project: tell the user the split first. Each carries the context and the user's words unchanged in a fenced block.
 
-- `in_review` is a short stop, not a parking place. A PRP is done when what its requirement asks for (its "done means", if it has one) is met and the work has had one real run: the user ran it, or it ran where it is meant to run (a real network, the real app, the deployed service). That real run, or the user saying it is enough, is the confirmation. Then close it.
-- Whatever is still open after that (a further test, a wider rollout, a publish waiting on a decision) becomes a work item (`proj prp plan add "<title>" -p <number>`, or on the parent PRP), never a reason to keep the PRP open.
-- Do not ask the user to test again what they have already run, and do not hold a PRP for tests nobody can run. When several PRPs sit in review, the session that owns them closes the ones that qualify and says so.
+## Another agent on a PRP
 
-## Ending a cycle (the context is nearly full, or the work is done)
+The user must have said yes to this PRP in this conversation: the agent works without asking for permission, in a tab nobody may be watching. A yes for one PRP is not a yes for the next.
+- no yes yet: do not start it. Offer it to the user; `proj prp agent <PRP> --print` shows what would run and starts nothing.
+- after the yes: `proj prp agent <PRP>`, and with a model the user named: `proj prp agent <PRP> --model sonnet`
+- Settle open questions in the PRP first: the agent cannot ask you.
+- "Tab opened" does not prove that it works; it may stand at a question such as "do you trust this folder?". Check a minute later with `proj prp recall <PRP> --list`: a line for its session means that it has begun, and the time in it is its last sign of life. No line: ask the user to look at the tab. `proj prp status <PRP>` proves nothing here, because proj itself writes the start note.
 
-Run BOTH, for real, every time: `proj prp logs <number>` and `proj prp instructions <number>`. Never run only one, never only `--dry-run`. Both use this session (`CLAUDE_CODE_SESSION_ID`) by default. To close the PRP: `proj prp note <number> "<why>" -k closed`, which sets `prp_status: closed` in its head. Do not rename the file.
+Long work that should survive this session goes to a PRP of its own; a short lookup to a sub-agent. Whoever works writes results to a file after every item.
 
-`proj prp --help` and `proj prp <verb> --help` list every command.
+## The end of your session
+
+Save it while there is still room, without being asked: when about three quarters of your context, or of a limit the user named, is used. Both commands, every time; they can be repeated, and the newer copy replaces the older.
+- `proj prp logs <PRP>` keeps the conversation
+- `proj prp instructions <PRP>` copies the user's words from it into the PRP
+
+If the PRP is not finished, also say what comes next: `proj prp note <PRP> "Next: the date filter" -k handover`
+
+## Closing a PRP
+
+A PRP is done when what it asks for is met and it had one real run where it is meant to run, by you or by the user, or the user says it is enough. Compiling and passing tests is not a real run. Then all three:
+- `proj prp logs <PRP>`
+- `proj prp instructions <PRP>`
+- `proj prp note <PRP> "PDF export is in use" -k closed`
+
+What is still open becomes a todo and does not hold the PRP open. Do not ask the user to test again what they have run.
+
+## Rarer things, as examples
+
+- `proj prp plan add "Repair the export" --tag critical --ref prp/000402-export.md -p <PRP>` how important it is (`--tag`, not `-t`), and a file with more
+- `proj prp plan set <id> --uses test-account`, given to each of several todos: no two of them run at the same time
+- `proj prp plan report --with billing,exporter --goal billing#31` what has to happen first to reach a todo
+- `proj prp plan show <id> --history`, `proj prp status <PRP> --all` everything from the beginning
+- `proj prp relate 9 supersedes 4` PRP 9 replaces PRP 4: the new one stands first. Other relations: parent, depends-on, blocks
+- `proj prp resume <PRP> --fork` opens an old conversation again as a copy, when the user wants it
+- `proj prp list --open-only --json` for a program; `proj prp find was:14` a number from before a renumbering
+
+## The files
+
+The files of PRP 4:
+- `prp/000400-<name>.md` is the PRP itself. It is the user's text: only proj changes it (its head, and the user's words from `proj prp instructions`). Exception: a PRP you made yourself, until work on it starts. Never rename it; closing is a status.
+- `prp/000401.status.jsonl` its notes: `proj prp note` writes, `proj prp status <PRP> --all` reads. An old `000401.status.md` is history.
+- `prp/000401.meta.json` its one-line summary and relations: `proj prp summary`, `proj prp relate`
+- `prp/000402-<what>.md`, `000403-...` your reports, drafts and data for it. Never put them in the project's root.
+- `prp/workplan.jsonl` the todos; `index.jsonl` a cache; `proj.json` the project's short name. Never edit these by hand.
+- Numbers use 0-9 and A-Z without I and O; `4`, `04` and `0004` are the same PRP. Across projects a PRP is `billing-4` and a todo `billing#31`.
+- Statuses of a PRP: new, in_progress, in_review (built, the user has yet to confirm), on_hold, blocked, closed, cancelled. proj sets most of them from your notes.
+- A PRP file the user has open in notepadfx is changed only through notepadfx, never on disk.
+- Keep private data out of PRP files, and `prp/` out of git.

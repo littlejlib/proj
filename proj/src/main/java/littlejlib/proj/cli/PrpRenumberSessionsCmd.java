@@ -15,8 +15,10 @@ import java.nio.file.Path;
  * open terminal tabs to the new PRP files, numbers and short names, from each folder's renumber-map.jsonl.
  */
 @Command(name = "renumber-sessions", mixinStandardHelpOptions = true,
-        description = "Follow renumbered PRP folders: update session records, hibernated conversations and open tab names. "
-                + "A dry run unless --apply is given; nothing is ever closed")
+        header = {"Upkeep, once after proj prp renumber: session records, hibernated conversations and tab names get the new numbers. Only shows it unless --apply is given.",
+                    "",
+                    "  proj prp renumber-sessions --apply",
+                    ""})
 public final class PrpRenumberSessionsCmd implements Runnable {
 
     @Option(names = {"-d", "--dir"}, description = "Where to look for prp folders holding a renumber-map.jsonl (default: the current folder)")

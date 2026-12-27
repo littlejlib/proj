@@ -1,0 +1,29 @@
+This is the todo list of the project. Everything that is to be done later, asked or tried goes in here; make no other list.
+
+Usage: proj prp plan <command>
+Next level: proj prp plan <command> --help shows when to use it, examples and every option. It changes nothing; look whenever you are not sure.
+<PRP>  the number of the PRP: prp/000400-export.md is PRP 4, prp/002H00-help.md is PRP 2H
+<id>   the number of a todo (also called work item)
+
+What you want                                    What to run
+  keep a wish of the user for later                proj prp plan add "Sort the invoices by date" -p <PRP>
+  keep a question for the user                     proj prp plan add "Keep the old log format?" -t discuss -p <PRP>
+  let the user try and confirm something           proj prp plan add "Try the new login" -t confirm -p <PRP>
+  begin with todo <id>, before the work            proj prp plan set <id> -s doing
+  todo <id> is finished                            proj prp plan set <id> -s done
+  todo <id> is not wanted any more                 proj prp plan set <id> -s dropped
+  a todo that exists must wait for another         proj prp plan set <id> --after <other id>    of another project: --after exporter#5
+  see what is open in this project                 proj prp plan list
+  see what waits for the user in all projects      proj prp plan list --everywhere --for-me
+  read one todo in full                            proj prp plan show <id>
+  two todos must never run together                proj prp plan set <id> --uses git:exporter    the same --uses on both
+  the plans of several projects as one picture     proj prp plan report --with billing,exporter
+
+All commands, and what else they can do (never guess an option: look at proj prp plan <command> --help first)
+  add       a new todo   -t todo, discuss, confirm   --detail <text>   --ref <file or url>   --tag critical, infra, extra   --after <ids>
+  set       change a todo   -s open, doing, done, dropped, hold, blocked   and everything add takes   --uses <name> given to each of several todos: never two of them at once
+  list      open todos   -p <PRP>   -t <type>   -s <status>   --all also done and dropped   --json   --everywhere
+  show      one todo in full   --history every state it had
+  report    several projects as one picture   --goal billing#31 what has to happen first to reach that todo   --url for the user
+  check     forgotten and wrong todos
+  import    an older list into an empty one

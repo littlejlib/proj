@@ -7,7 +7,11 @@ import picocli.CommandLine.Option;
 
 /** Prints the PRP conventions a session must follow; the one line in every new PRP points here. */
 @Command(name = "guide", aliases = "conventions",
-        description = {"Print the PRP conventions (what every PRP's first lines point to).",
+        header = {"Use this once in a session, before any work on a PRP: it says which proj command to run in which situation.",
+                    "",
+                    "  proj prp guide",
+                    ""},
+        description = {"For people who add their own text to the guide:",
                 "Sources: the copy inside proj, then the global list (setting prpGuide), then the project's list (prp/proj.json prpGuide), in order.",
                 "An entry is 'extend:<source>' (printed after what came before) or 'replace:<source>' (instead of all of it; no prefix = replace).",
                 "A source is 'bundled', an http(s) url, a local file, or a git file for private repositories, fetched over SSH:",

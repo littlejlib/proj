@@ -5,7 +5,8 @@ import picocli.CommandLine.Command;
 
 /** {@code proj prp icons}: the icon objects of proj.json files. */
 @Command(name = "icons", mixinStandardHelpOptions = true,
-        description = "The icon objects of proj.json files (migrate)",
+        header = {"Upkeep: turns the old form of project icons in proj.json into the new one.",
+                    ""},
         subcommands = {PrpIconsMigrateCmd.class}, synopsisSubcommandLabel = "COMMAND")
 public final class PrpIconsCli implements Runnable {
 
