@@ -1,13 +1,11 @@
 # Builds proj.exe as a GraalVM native image (one exe, no JVM, no jar) on a clean Windows runner from public repositories
 # alone, tests it on a profile nothing has installed into, and leaves the exe as an artifact. It publishes nothing and
 # needs no secrets; it is separate from release.yml, which still builds the jr launchers.
-# CI AUDIT (see guidelines.ci-actions.md): purpose = the clean-machine proof of proj.exe; trigger = push to native-** or
-# by hand; estimated 4 min (the 2 Dec run of 7 min 18 s minus the UPX comparison and the CLI-only experiment, 2026-12-14; not yet re-run).
+# CI AUDIT (see guidelines.ci-actions.md): purpose = the clean-machine proof of proj.exe; trigger = by hand only (the
+# native profile builds a library now, so this run fails until its steps are updated); estimated 4 min (the 2 Dec run of 7 min 18 s minus the UPX comparison and the CLI-only experiment, 2026-12-14; not yet re-run).
 name: native
 
 on:
-  push:
-    branches: ['native-**']
   workflow_dispatch:
     inputs:
       optimization:
