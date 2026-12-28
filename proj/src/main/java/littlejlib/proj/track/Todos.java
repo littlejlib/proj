@@ -21,9 +21,9 @@ public final class Todos {
 
     private Todos() { }
 
-    public record Ref(String project, Path prpDir, Item item) {
+    public record Ref(String project, Path prpDir, Item item, TodoNames names) {
         public String token() {
-            return project + "#" + item.id();
+            return names.of(project, prpDir, item);
         }
     }
 
@@ -33,8 +33,9 @@ public final class Todos {
         if (here != null) dirs.put(here.toAbsolutePath().normalize(), nameOf(here));
         for (var p : ProjectScope.known())
             dirs.putIfAbsent(p.dir().resolve("prp").toAbsolutePath().normalize(), p.name());
+        var names = TodoNames.load();
         try (var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
-            var reads = dirs.entrySet().stream().map(e -> pool.submit(() -> refs(e.getKey(), e.getValue()))).toList();
+            var reads = dirs.entrySet().stream().map(e -> pool.submit(() -> refs(e.getKey(), e.getValue(), names))).toList();
             var out = new ArrayList<Ref>();
             for (var r : reads) out.addAll(r.get());
             return out;
@@ -43,9 +44,9 @@ public final class Todos {
         }
     }
 
-    static List<Ref> refs(Path prpDir, String project) throws IOException {
+    static List<Ref> refs(Path prpDir, String project, TodoNames names) throws IOException {
         if (!Files.isRegularFile(Workplan.file(prpDir))) return List.of();
-        return Workplan.current(prpDir).values().stream().map(i -> new Ref(project, prpDir, i)).toList();
+        return Workplan.current(prpDir).values().stream().map(i -> new Ref(project, prpDir, i, names)).toList();
     }
 
     /** A project sent to must be in the index, or {@code sent} will not find the item there. */
@@ -61,14 +62,14 @@ public final class Todos {
         return pj != null && pj.name() != null ? pj.name() : project.getFileName().toString();
     }
 
-    /** {@code 5} or {@code #5} (this project), {@code billing#5}, or an item's uuid. */
+    /** {@code 5} or {@code #5} (this project), {@code billing#5}, {@code billing-2J#5}, or an item's uuid. */
     public static Ref find(Path prpDir, String typed) throws IOException {
         var t = typed.strip();
         var uuid = Base34.normalize(t);
         if (Base34.valid(uuid)) {
             for (var r : all(prpDir)) if (uuid.equals(r.item().uuid())) return r;
             for (var p : ProjectScope.nearby(ProjectScope.known()))
-                for (var r : refs(p.dir().resolve("prp"), p.name())) if (uuid.equals(r.item().uuid())) {
+                for (var r : refs(p.dir().resolve("prp"), p.name(), TodoNames.load())) if (uuid.equals(r.item().uuid())) {
                     GlobalIndex.learn(p.dir());
                     return r;
                 }
@@ -76,7 +77,8 @@ public final class Todos {
         }
         var hash = Math.max(t.lastIndexOf('#'), t.lastIndexOf(':'));
         var dir = prpDir;
-        if (hash > 0) dir = ProjectScope.resolve(t.substring(0, hash)).dir().resolve("prp");
+        if (hash > 0 && !ProjectScope.names(t.substring(0, hash), nameOf(prpDir)))
+            dir = ProjectScope.ofTodo(t.substring(0, hash)).dir().resolve("prp");
         long id;
         try {
             id = Long.parseLong(t.substring(hash + 1));
@@ -85,7 +87,7 @@ public final class Todos {
         }
         var item = Workplan.current(dir).get(id);
         if (item == null) throw new IllegalArgumentException("no todo " + id + " in " + nameOf(dir) + " (" + dir + "). The ids: proj prp plan list --all   (another project: exporter#5)");
-        return new Ref(nameOf(dir), dir, item);
+        return new Ref(nameOf(dir), dir, item, TodoNames.load());
     }
 
     /** What a PRP sent: unfinished first, the longest untouched first; then the finished, newest first. */
@@ -112,7 +114,7 @@ public final class Todos {
     /** One line: token, status, age since last touched, the doing PRP, title. */
     public static String line(Ref r, Map<String, String> prpLabels) {
         var i = r.item();
-        return Views.pad(r.token(), 12) + " " + Views.pad(i.status(), 7) + " " + Views.pad(age(i.updated()), 4)
+        return Views.pad(r.token(), 14) + " " + Views.pad(i.status(), 7) + " " + Views.pad(age(i.updated()), 4)
                 + " " + Views.pad(label(prpLabels, i.prp()), 12) + " " + Budget.cut(i.title(), Views.TITLE_SHOWN);
     }
 

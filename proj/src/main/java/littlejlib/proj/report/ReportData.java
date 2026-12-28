@@ -78,7 +78,7 @@ public final class ReportData {
     }
 
     public static final class Item {
-        public String key, project, projectUuid;
+        public String key, name, project, projectUuid;
         public long id;
         public PrpRef prp;
         public String type, status, statusSince, tag, owner, title, detail;
@@ -92,6 +92,23 @@ public final class ReportData {
         public Claim claim;
         public List<String> refs;
         public String created, updated, session, source;
+    }
+
+    /** Every todo's key ({@code billing#5}) to the name it is shown with ({@code billing-2J#5}). Keys stay in the json and links. */
+    public transient Map<String, String> names = new LinkedHashMap<>();
+
+    public String name(String key) {
+        return names.getOrDefault(key, key);
+    }
+
+    public String names(List<String> keys) {
+        return String.join(", ", keys.stream().map(this::name).toList());
+    }
+
+    /** A line of text with every key in it written as a name. */
+    public String named(String text) {
+        return java.util.regex.Pattern.compile("[^\\s,():]+#\\d+").matcher(text)
+                .replaceAll(m -> java.util.regex.Matcher.quoteReplacement(name(m.group())));
     }
 
     /** Graph columns for the page: column index to keys, top to bottom. Not in the json. */

@@ -37,7 +37,8 @@ public final class Feedback {
         var id = Long.parseLong(ref[1]);
         var action = form.getOrDefault("action", "");
         var text = form.getOrDefault("text", "").strip();
-        var key = project.name() + "#" + id;
+        var was = Workplan.current(prpDir).get(id);
+        var key = was == null ? project.name() + "#" + id : littlejlib.proj.track.TodoNames.load().of(project.name(), prpDir, was);
         return switch (action) {
             case "done", "drop", "hold", "reopen" -> {
                 var status = switch (action) {
@@ -88,7 +89,7 @@ public final class Feedback {
             draft.deps(ids);
         }
         var added = Workplan.add(prpDir, draft);
-        return project.name() + "#" + added.id() + " added";
+        return littlejlib.proj.track.TodoNames.load().of(project.name(), prpDir, added) + " added";
     }
 
     static String blank(String s) {

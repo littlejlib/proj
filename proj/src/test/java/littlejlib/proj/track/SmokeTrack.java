@@ -78,9 +78,9 @@ public class SmokeTrack {
         expectFail(() -> Workplan.add(prp, new Item().type("todo").title("x").deps(List.of(99L))), "no todo 99");
         expectFail(() -> Workplan.set(prp, 2, i -> i.status("finished"), null), "status must be");
         Workplan.set(prp, 1, i -> i.deps(List.of(2L)), null);
-        var problems = WorkplanCheck.problems(Workplan.current(prp), PrpRefs.of(prp));
+        var problems = WorkplanCheck.problems("billing", Workplan.current(prp), PrpRefs.of(prp));
         check(problems.stream().anyMatch(p -> p.startsWith("dependency cycle")), "cycle found: " + problems);
-        check(problems.stream().anyMatch(p -> p.startsWith("3: still open but PRP 02 is closed")), "item of closed PRP: " + problems);
+        check(problems.stream().anyMatch(p -> p.startsWith("billing-2#3: still open but PRP 02 is closed")), "item of closed PRP: " + problems);
         Workplan.set(prp, 1, i -> i.deps(null), null);
         System.out.println("  pass  workplan: counter, last line wins, history, validation, check");
     }

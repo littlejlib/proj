@@ -159,7 +159,7 @@ public final class ReportHttp {
         }
         switch (format) {
             case "json" -> send(x, 200, "application/json; charset=utf-8", ReportText.json(itemOnly(it), false));
-            case "md" -> send(x, 200, "text/markdown; charset=utf-8", "- " + ReportText.line(it, key) + "\n"
+            case "md" -> send(x, 200, "text/markdown; charset=utf-8", "- " + ReportText.line(d, it, key) + "\n"
                     + (it.detail == null ? "" : "\n" + it.detail + "\n") + "\nsource " + it.source + ", updated " + it.updated + "\n");
             default -> redirect(x, "/report?with=" + parts[0] + "&done=1#" + ReportPage.domId(key));
         }

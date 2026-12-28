@@ -98,7 +98,7 @@ public final class ReportBuilder {
         if (q.goal() != null) {
             var ref = ReportQuery.itemRef(q.goal());
             if (ref == null) throw new IllegalArgumentException("goal is Project:id, e.g. billing:31");
-            var p = ProjectScope.resolve(ref[0]);
+            var p = ProjectScope.ofTodo(ref[0]);
             goal = p.name() + "#" + ref[1];
             if (!g.nodes().containsKey(goal)) data.problems.add("goal " + goal + " is not among the items of " + String.join(", ", uuidOf.keySet()));
         }
@@ -129,11 +129,14 @@ public final class ReportBuilder {
             width.put(e.getKey(), PrpNumber.width(highest));
         }
 
+        for (var n : g.nodes().values()) data.names.put(n.key(), littlejlib.proj.track.TodoNames.of(n.project(), n.item().id(), n.prp() == null ? null : n.prp().number()));
+
         for (var n : g.nodes().values()) {
             if (!shown.contains(n.key())) continue;
             var i = n.item();
             var it = new ReportData.Item();
             it.key = n.key();
+            it.name = data.name(n.key());
             it.project = n.project();
             it.projectUuid = uuidOf.get(n.project());
             it.id = i.id();

@@ -84,6 +84,7 @@ public final class PrpCreator {
         var projectName = pj != null && pj.name() != null ? pj.name() : prpDir.getParent().getFileName().toString();
         var chosen = PrpNames.choose(prpDir, projectName, name.trim(), file);
         PrpUpgrade.writeNew(file, new PrpUpgrade.Names(chosen.shortName(), chosen.threeLetters()));
+        littlejlib.proj.track.GlobalIndex.touch(file, null);
         System.err.println("short name " + chosen.shortName() + ", 3 letters " + chosen.threeLetters() + " (by " + chosen.by() + "); rename them in the file if you like");
 
         return new Created(file, indexStr, name.trim());

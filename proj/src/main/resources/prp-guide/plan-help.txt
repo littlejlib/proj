@@ -3,7 +3,7 @@ This is the todo list of the project. Everything that is to be done later, asked
 Usage: proj prp plan <command>
 Next level: proj prp plan <command> --help shows when to use it, examples and every option. It changes nothing; look whenever you are not sure.
 <PRP>  the number of the PRP: prp/000400-export.md is PRP 4, prp/002H00-help.md is PRP 2H
-<id>   the number of a todo (also called work item)
+<id>   the number of a todo (also called work item), decimal; PRP numbers are base34. proj prints billing-4#31 (todo 31 of PRP 4); 31 finds it
 
 What you want                                    What to run
   keep a wish of the user for later                proj prp plan add "Sort the invoices by date" -p <PRP>

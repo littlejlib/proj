@@ -23,7 +23,7 @@ public final class PrpHelp {
     public static final String
             PRP = "The number of the PRP, for example 4",
             PRP_OR_LATEST = PRP + ". Left out: the PRP the latest session in this folder began with, else the newest open one. Better give it",
-            ID = "The id of the todo, for example 31",
+            ID = "The todo: 31, or as proj prints it, billing-4#31",
             DIR = "Another project: its folder, for example D:/work/exporter (not its name). Left out: the current folder",
             SESSION = "Id of the Claude Code session. Left out: this session",
             JSON = "Print json";

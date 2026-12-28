@@ -99,6 +99,26 @@ public final class ProjectScope {
         return hit;
     }
 
+    static final String PRP_SUFFIX = "-[0-9A-HJ-NP-Za-hj-np-z]{1,4}$";
+
+    /** Whether what stands before the {@code #} of a todo names this project: {@code billing} or {@code billing-2J}. */
+    public static boolean names(String prefix, String project) throws IOException {
+        if (prefix.equalsIgnoreCase(project)) return true;
+        return prefix.replaceFirst(PRP_SUFFIX, "").equalsIgnoreCase(project) && match(prefix, known()) == null;
+    }
+
+    /** The project of a todo's name, with or without its PRP: {@code billing#5}, {@code billing-2J#5}. A project so named wins. */
+    public static Project ofTodo(String prefix) throws IOException {
+        var bare = prefix.replaceFirst(PRP_SUFFIX, "");
+        if (bare.equals(prefix) || match(prefix, known()) != null) return resolve(prefix);
+        if (match(bare, known()) != null) return resolve(bare);
+        try {
+            return resolve(prefix);
+        } catch (IllegalArgumentException e) {
+            return resolve(bare);
+        }
+    }
+
     /** What this process has resolved already: a project outside the index is walked for once, not on every request. */
     static final Map<String, Project> RESOLVED = new java.util.concurrent.ConcurrentHashMap<>();
 

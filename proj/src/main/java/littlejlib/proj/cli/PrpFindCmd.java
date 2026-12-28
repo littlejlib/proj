@@ -21,7 +21,7 @@ import java.util.List;
  * or when the query is a uuid and its cached location no longer holds it (the PRP moved or was renamed).
  */
 @Command(name = "find", header = {"Use this to find a PRP of any project on this machine.",
-                    "It searches a stored list. A PRP made since the list was written is missing in it: --rescan writes the list new first (may take minutes).",
+                    "It searches a stored list, and the state shown is the list's. A PRP made without proj since the list was written is missing: --rescan writes the list new first (may take minutes).",
                     "",
                     "  proj prp find invoice export",
                     "  proj prp find invoice export --rescan         for a PRP made in the last days",
@@ -70,7 +70,7 @@ public class PrpFindCmd implements Runnable {
             }
             print(hits);
             if (GlobalIndex.ageMinutes() > 5) (hits.isEmpty() ? PrpCommands.OUT : PrpCommands.ERR).println("this list is " + GlobalIndex.ageText()
-                    + "; PRPs made since then are missing. To include them: proj prp find " + q + " --rescan");
+                    + "; PRPs made or changed without proj since then are missing or out of date. To include them: proj prp find " + q + " --rescan");
         });
     }
 

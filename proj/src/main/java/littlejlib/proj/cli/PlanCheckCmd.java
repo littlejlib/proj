@@ -21,14 +21,14 @@ public class PlanCheckCmd implements Runnable {
         TrackCli.run(() -> {
             var prpDir = PrpCommands.prpDir(dir);
             var items = Workplan.current(prpDir);
-            var problems = new java.util.ArrayList<>(WorkplanCheck.problems(items, PrpRefs.of(prpDir)));
+            var problems = new java.util.ArrayList<>(WorkplanCheck.problems(PlanCli.projectName(prpDir), items, PrpRefs.of(prpDir)));
             // Across projects: links into other plans (missing items, cycles), claims, shared resources.
             var report = littlejlib.proj.report.ReportBuilder.build(littlejlib.proj.report.ReportQuery.of(java.util.Map.of("done", "1")),
                     prpDir.getParent(), littlejlib.proj.track.WorkGraph::readPrps);
             for (var p : report.problems)
                 if (p.startsWith("dependency cycle") ? p.contains(" -> ") && !problems.contains(p) && crossesProjects(p)
                         : !p.contains(": depends on ") && !p.contains(" is not in ") && !p.contains("but its PRP is closed") && !p.contains("which was dropped"))
-                    problems.add(p);
+                    problems.add(report.named(p));
             problems.forEach(PrpCommands.OUT::println);
             PrpCommands.OUT.println(items.size() + " todos, " + problems.size() + " with a problem");
             if (!problems.isEmpty()) System.exit(1);

@@ -61,7 +61,7 @@ public class SmokeReportHttp {
         var item = Workplan.current(billing).get(1L);
         check("done".equals(item.status()) && "comma, as the bank wants".equals(item.reply()) && item.source().endsWith("(web)") && "web".equals(item.session()), "answer written: " + item);
         var timeline = Files.readString(billing.resolve("000101.status.jsonl"));
-        check(timeline.contains("\"kind\":\"decision\"") && timeline.contains("billing#1"), "decision note on the PRP: " + timeline);
+        check(timeline.contains("\"kind\":\"decision\"") && timeline.contains("billing-1#1"), "decision note on the PRP: " + timeline);
         var ready = get(c, base + "/report.json?with=billing&jq=" + enc(".panels.startNow[]"));
         check(ready.body().strip().equals("billing#2"), "the exporter can start now: " + ready.body());
 

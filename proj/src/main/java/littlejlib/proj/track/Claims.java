@@ -73,7 +73,7 @@ public final class Claims {
                     if (!"doing".equals(other.status()) || other.uses() == null) continue;
                     if (other.uses().stream().noneMatch(u -> name(u).equals(name))) continue;
                     var l = liveness(other, now);
-                    if (l.live()) holders.add(e.getKey() + "#" + other.id() + " (doing since " + Now.shown(other.updated())
+                    if (l.live()) holders.add(TodoNames.load().of(e.getKey(), e.getValue().resolve("prp"), other) + " (doing since " + Now.shown(other.updated())
                             + ", session " + Session.shortId(other.session()) + ")");
                 }
             }

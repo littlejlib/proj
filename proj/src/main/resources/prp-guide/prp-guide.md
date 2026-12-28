@@ -44,7 +44,7 @@ You want to see:
 - what waits for the user in all projects: `proj prp plan list --everywhere --for-me`
 - one PRP in short: `proj prp status <PRP>`; all PRPs of this project: `proj prp list --open-only`
 - a PRP made lately (today, this week), in any project: `proj prp find invoice export --rescan`
-- an older PRP, in any project: `proj prp find invoice export`. This searches a stored list, which does not have the new ones.
+- an older PRP, in any project: `proj prp find invoice export`. This searches a stored list, and the state shown is the list's; `proj prp status` reads the PRP itself.
 
 The work belongs to another project (a fault in its code, a feature it must get):
 - `proj prp new "Parser fails on empty lines" --dir D:/work/exporter` makes a PRP there. You need no permission for that; it changes nothing in their code. `--dir` takes the folder of that project, not its name. Write into the new file: what happened with the exact error, how to repeat it, your workaround, and how one sees that it is fixed.
@@ -100,7 +100,7 @@ The files of PRP 4:
 - `prp/000401.meta.json` its one-line summary and relations: `proj prp summary`, `proj prp relate`
 - `prp/000402-<what>.md`, `000403-...` your reports, drafts and data for it. Never put them in the project's root.
 - `prp/workplan.jsonl` the todos; `index.jsonl` a cache; `proj.json` the project's short name. Never edit these by hand.
-- Numbers use 0-9 and A-Z without I and O; `4`, `04` and `0004` are the same PRP. Across projects a PRP is `billing-4` and a todo `billing#31`.
+- Numbers use 0-9 and A-Z without I and O; `4`, `04` and `0004` are the same PRP. Across projects a PRP is `billing-4` and a todo `billing-4#31`: todo 31, inside PRP 4 (`billing#31` when it has no PRP). PRP numbers are base34, todo numbers ordinary decimal.
 - Statuses of a PRP: new, in_progress, in_review (built, the user has yet to confirm), on_hold, blocked, closed, cancelled. proj sets most of them from your notes.
 - A PRP file the user has open in notepadfx is changed only through notepadfx, never on disk.
 - Keep private data out of PRP files, and `prp/` out of git.

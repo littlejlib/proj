@@ -1,6 +1,10 @@
 package littlejlib.proj.track;
 
 import littlejlib.proj.prp.PrpDirFinder;
+import littlejlib.proj.prp.PrpFiles;
+import littlejlib.proj.prp.PrpHead;
+import littlejlib.proj.prp.PrpScanner;
+import littlejlib.proj.prp.PrpUuid;
 import littlejlib.proj.prp.ProjFile;
 import littlejlib.proj.util.AppPaths;
 
@@ -93,6 +97,42 @@ public final class GlobalIndex {
             return;
         }
         replace(l -> Path.of(l.project()).toAbsolutePath().normalize().equals(dir), lines, true);
+    }
+
+    /**
+     * Writes this one PRP's line anew from its own files; no other file of the project is read. Never throws:
+     * bookkeeping must not stop the change it follows. {@code state} is given when the head was changed
+     * through an editor that may not have saved yet.
+     */
+    public static void touch(Path mainFile, String state) {
+        try {
+            var f = mainFile.toAbsolutePath().normalize();
+            var prpDir = f.getParent();
+            var fileName = f.getFileName().toString();
+            var main = PrpFiles.mainMatcher(fileName);
+            if (!Files.isRegularFile(file()) || !main.matches()) return;
+            var number = PrpFiles.numberOf(fileName);
+            var project = prpDir.getParent();
+            var pj = ProjFile.read(project);
+            var meta = MetaFile.read(prpDir, number);
+            var notes = Timeline.read(prpDir, number);
+            var progress = Timeline.state(notes);
+            if (state == null) {
+                var head = PrpHead.stateOf(f);
+                state = head != null ? head.key() : main.group(3) != null ? "closed" : "open";
+            }
+            var newest = Math.max(PrpScanner.mtime(f), Math.max(PrpScanner.mtime(Timeline.file(prpDir, number)), PrpScanner.mtime(MetaFile.file(prpDir, number))));
+            var uuid = PrpUuid.read(f);
+            var line = new GlobalLine().project(project.toString()).projectUuid(pj == null ? null : pj.uuid())
+                    .key(pj == null || pj.name() == null || pj.name().isBlank() ? null : pj.name())
+                    .alias3(pj == null ? null : pj.alias3()).alias4(pj == null ? null : pj.alias4())
+                    .number(number).uuid(uuid == null ? "" : uuid).name(main.group(2)).file(f.toString()).state(state)
+                    .summary(meta == null ? null : meta.summary()).progress(progress == null ? null : progress.kind())
+                    .updated(PrpIndex.iso(newest)).was(meta == null ? null : meta.was());
+            replace(l -> number.equals(l.number()) && Path.of(l.project()).toAbsolutePath().normalize().equals(project), List.of(line), true);
+        } catch (IOException | RuntimeException e) {
+            System.err.println("the list for proj prp find was not updated: " + e.getMessage());
+        }
     }
 
     /** Walks one base again and replaces its part of the list. False when it came back nearly empty (a drive that is reconnecting): the old part stays. */

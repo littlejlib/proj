@@ -47,15 +47,14 @@ public final class Waiting {
     public static List<String> everywhere(Map<Path, String> projects, boolean onlyForUser) throws IOException {
         var rows = new ArrayList<Object[]>();
         // The numbers come from the list: opening every PRP file of every project took half a minute.
-        var numbers = new java.util.HashMap<String, String>();
-        for (var l : GlobalIndex.read()) if (l.uuid() != null) numbers.put(l.uuid(), l.number());
+        var names = TodoNames.load();
         for (var e : projects.entrySet()) {
             var prpDir = e.getKey().resolve("prp");
             var key = e.getValue() != null ? e.getValue() : e.getKey().getFileName().toString();
             for (var i : open(prpDir, null)) {
                 if (onlyForUser && !forUser(i)) continue;
-                rows.add(new Object[]{Views.priority(i), key + "  #" + i.id() + "  " + Views.pad(i.type(), 7) + " " + Views.pad(i.status(), 7)
-                        + " PRP " + Views.pad(i.prp() == null ? "-" : numbers.getOrDefault(i.prp(), i.prp().substring(0, Math.min(6, i.prp().length())) + ".."), 4) + "  " + Budget.cut(i.title(), Views.TITLE_SHOWN)});
+                rows.add(new Object[]{Views.priority(i), Views.pad(names.of(key, prpDir, i), 14) + " " + Views.pad(i.type(), 7) + " " + Views.pad(i.status(), 7)
+                        + " " + Budget.cut(i.title(), Views.TITLE_SHOWN)});
             }
         }
         rows.sort(Comparator.comparingInt(r -> (Integer) r[0]));

@@ -40,11 +40,19 @@ public class PlanCli implements Runnable {
             var project = cut < 0 ? "" : part.substring(0, cut);
             if (!part.substring(cut + 1).matches("\\d{1,18}"))
                 throw new IllegalArgumentException("not the id of a todo: " + part + ". An id looks like 31; proj prp plan list shows them");
-            if (!project.isEmpty() && !project.equalsIgnoreCase(projectName(prpDir)))
+            if (!project.isEmpty() && !namesHere(project, prpDir))
                 throw new IllegalArgumentException(part + " is a todo of another project. Name its folder: proj prp plan set " + part.substring(cut + 1) + " ... --dir <folder of " + project + ">");
             out.add(Long.parseLong(part.substring(cut + 1)));
         }
         return out.isEmpty() ? null : out;
+    }
+
+    static boolean namesHere(String prefix, Path prpDir) {
+        try {
+            return littlejlib.proj.track.ProjectScope.names(prefix, projectName(prpDir));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     static List<String> uuids(Path prpDir, List<String> typed) {
@@ -96,7 +104,7 @@ public class PlanCli implements Runnable {
         for (var p : littlejlib.proj.track.ProjectScope.known())
             if (p.hasWorkplan() && !p.dir().equals(project)) projects.putIfAbsent(p.name(), p.dir());
         var held = littlejlib.proj.track.Claims.conflicts(name, next, projects);
-        if (!held.isEmpty()) throw new IllegalArgumentException("todo " + next.id() + " not started: " + String.join("; ", held)
+        if (!held.isEmpty()) throw new IllegalArgumentException("todo " + littlejlib.proj.track.TodoNames.load().of(name, prpDir, next) + " not started: " + String.join("; ", held)
                 + ". Do not work on it now: tell the user, or take another todo (proj prp plan list).");
     }
 
@@ -112,9 +120,9 @@ public class PlanCli implements Runnable {
      */
     static littlejlib.proj.track.Link link(Path prpDir, String typed) {
         var ref = littlejlib.proj.report.ReportQuery.itemRef(typed);
-        if (ref == null) return null;
+        if (ref == null || namesHere(ref[0], prpDir)) return null;
         try {
-            var p = littlejlib.proj.track.ProjectScope.resolve(ref[0]);
+            var p = littlejlib.proj.track.ProjectScope.ofTodo(ref[0]);
             if (p.dir().toAbsolutePath().normalize().equals(prpDir.getParent().toAbsolutePath().normalize())) return null;
             var id = Long.parseLong(ref[1]);
             if (!littlejlib.proj.track.Workplan.current(p.dir().resolve("prp")).containsKey(id))

@@ -1,5 +1,6 @@
 package littlejlib.proj.prp;
 
+import littlejlib.proj.track.GlobalIndex;
 import littlejlib.proj.track.Timeline;
 
 import java.io.IOException;
@@ -112,7 +113,10 @@ public final class PrpHead {
             var prpDir = mainFile.toAbsolutePath().normalize().getParent();
             var index = PrpPrompt.indexOf(mainFile);
             var h = headOf(mainFile);
-            if (!h.yaml) return;            // an old head is brought up by proj prp upgrade first
+            if (!h.yaml) {                  // an old head is brought up by proj prp upgrade first
+                GlobalIndex.touch(mainFile, null);
+                return;
+            }
             var base = h.state() != null ? h.state() : index == null ? PrpState.IN_PROGRESS : derive(prpDir, index);
             var target = afterNote(base, kind);
             var want = new LinkedHashMap<String, String>();
@@ -122,7 +126,8 @@ public final class PrpHead {
             var now = Instant.now();
             if (want.containsKey("prp_status") || last == null || Duration.between(last, now).compareTo(THROTTLE) >= 0)
                 want.put("last_worked_on_utc", quoted(now));
-            apply(mainFile, want, h.createdUtc == null || h.status == null);
+            var applied = apply(mainFile, want, h.createdUtc == null || h.status == null);
+            GlobalIndex.touch(mainFile, applied ? target.key() : null);
         } catch (RuntimeException e) {
             System.err.println("[PrpHead] " + mainFile.getFileName() + ": " + e.getMessage());
         }
@@ -150,6 +155,7 @@ public final class PrpHead {
         want.put("last_worked_on_utc", quoted(Instant.now()));
         if (!apply(mainFile, want, h.createdUtc == null || h.status == null))
             throw new IOException("could not change the head of " + mainFile.getFileName() + " (open in notepadfx and changed meanwhile?)");
+        GlobalIndex.touch(mainFile, state.key());
     }
 
     /** Closes an open PRP, reopens a finished one (back to in_progress); a file still named .closed.md is migrated first. Returns the new state. */

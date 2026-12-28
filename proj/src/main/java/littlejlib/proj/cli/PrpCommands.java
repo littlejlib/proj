@@ -154,7 +154,6 @@ public final class PrpCommands {
                         new SettingsManager().loadSettings(), force,
                         new ProjJson().name(shortName).alias3(alias3).alias4(alias4).longName(fullName));
                 sayProject(target);
-                learn(target);
                 var hint = ProjNames.hint(target);
                 if (hint != null) ERR.println(hint);
 
@@ -463,14 +462,6 @@ public final class PrpCommands {
                 + "\nA line with session " + plan.sessionId().substring(0, 8) + " = it has begun. No such line = ask the user to look at the tab.";
     }
 
-    /** A new PRP is found by proj prp find at once, not only after the next reading of all folders. */
-    static void learn(Path prpDir) {
-        try {
-            littlejlib.proj.track.GlobalIndex.learn(ProjNames.projectOf(prpDir));
-        } catch (IOException | RuntimeException e) {
-            ERR.println("the list for proj prp find was not updated: " + e.getMessage());
-        }
-    }
 
     static String noPrp(String typed, Path prpDir) {
         return "no PRP " + typed + " in " + prpDir + ". The number is in the first 4 symbols of the file name: 000400-export.md is PRP 4. All of this project: proj prp list. In another project: --dir <its folder>. Anywhere: proj prp find <words>";

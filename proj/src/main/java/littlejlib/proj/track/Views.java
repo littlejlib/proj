@@ -44,19 +44,20 @@ public final class Views {
         };
     }
 
-    public static void items(Budget b, Map<Long, Item> all, List<Item> shown, PrpRefs prps) {
+    public static void items(Budget b, String project, Map<Long, Item> all, List<Item> shown, PrpRefs prps) {
         var waiting = shown.stream().filter(i -> priority(i) == 0).count();
         b.line(shown.size() + " shown of " + all.size() + (waiting > 0 ? ", " + waiting + " waiting for the user" : ""));
+        var width = shown.stream().mapToInt(i -> TodoNames.of(project, i.id(), all, prps).length()).max().orElse(0);
         shown.stream().sorted(Comparator.comparingInt(Views::priority).thenComparingLong(i -> i.id())).forEach(i -> b.line(
-                pad(String.valueOf(i.id()), 5) + " " + pad(i.type(), 7) + " " + pad(i.status(), 7) + " " + pad(prps.label(i.prp()), 4)
-                        + " " + Budget.cut(i.title(), TITLE_SHOWN) + (i.deps() == null ? "" : "  (after " + join(i.deps()) + ")")));
+                pad(TodoNames.of(project, i.id(), all, prps), width) + " " + pad(i.type(), 7) + " " + pad(i.status(), 7)
+                        + " " + Budget.cut(i.title(), TITLE_SHOWN) + (i.deps() == null ? "" : "  (after " + join(project, all, i.deps(), prps) + ")")));
     }
 
-    public static void item(Budget b, Item i, PrpRefs prps) {
-        b.line(i.id() + "  " + i.type() + "  " + i.status() + "  PRP " + prps.label(i.prp()));
+    public static void item(Budget b, String project, Map<Long, Item> all, Item i, PrpRefs prps) {
+        b.line(TodoNames.of(project, i.id(), all, prps) + "  " + i.type() + "  " + i.status() + "  PRP " + prps.label(i.prp()));
         b.line("title:   " + i.title());
         if (i.detail() != null) b.line("detail:  " + i.detail());
-        if (i.deps() != null) b.line("after:   " + join(i.deps()));
+        if (i.deps() != null) b.line("after:   " + join(project, all, i.deps(), prps));
         if (i.refs() != null) b.line("refs:    " + String.join(", ", i.refs()));
         if (i.related() != null) b.line("related: " + String.join(", ", i.related()));
         if (i.owner() != null) b.line("owner:   " + i.owner());
@@ -65,8 +66,8 @@ public final class Views {
                 + (i.session() == null ? "" : "   by " + Session.shortId(i.session())));
     }
 
-    static String join(List<Long> ids) {
-        return String.join(", ", ids.stream().map(String::valueOf).toList());
+    static String join(String project, Map<Long, Item> all, List<Long> ids, PrpRefs prps) {
+        return String.join(", ", ids.stream().map(id -> TodoNames.of(project, id, all, prps)).toList());
     }
 
     static String pad(String s, int n) {

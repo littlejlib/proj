@@ -74,7 +74,7 @@ public class PlanListCmd implements Runnable {
                 return;
             }
             var b = new Budget(PrpCommands.OUT, budget);
-            Views.items(b, items, shown, PrpRefs.of(prpDir));
+            Views.items(b, PlanCli.projectName(prpDir), items, shown, PrpRefs.of(prpDir));
             b.end();
         });
     }

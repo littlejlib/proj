@@ -90,8 +90,9 @@ public class PlanAddCmd implements Runnable {
                 Todos.remember(prpDir);
             }
             var labels = Todos.prpLabels(prpDir);
-            PrpCommands.OUT.println(Todos.nameOf(prpDir) + "#" + added.id() + "  " + added.type() + "  " + added.title());
-            PrpCommands.ERR.println("added as " + Todos.nameOf(prpDir) + "#" + added.id() + ". Name this id in your answer to the user."
+            var name = littlejlib.proj.track.TodoNames.load().of(Todos.nameOf(prpDir), prpDir, added);
+            PrpCommands.OUT.println(name + "  " + added.type() + "  " + added.title());
+            PrpCommands.ERR.println("added as " + name + ". Name this id in your answer to the user."
                     + ("todo".equals(added.type()) ? " When you begin with it: proj prp plan set " + added.id() + " -s doing" : ""));
             PrpCommands.OUT.println("uuid " + added.uuid() + (added.from() == null ? "" : "  from " + Todos.label(labels, added.from())));
             if (added.from() == null) PrpCommands.ERR.println("sender unknown (this session is on no PRP): nobody is accountable for it; give --from next time");

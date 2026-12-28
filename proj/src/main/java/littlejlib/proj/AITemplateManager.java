@@ -215,6 +215,7 @@ public class AITemplateManager {
 
             Files.writeString(prpPath, content);
             PrpUuid.ensure(prpPath, false);
+            littlejlib.proj.track.GlobalIndex.touch(prpPath, null);
             System.out.println("PRP created: " + prpPath);
             System.out.flush();
 

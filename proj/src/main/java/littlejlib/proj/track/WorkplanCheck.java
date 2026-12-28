@@ -15,21 +15,23 @@ public final class WorkplanCheck {
 
     static final Set<String> LIVE = littlejlib.proj.track.Workplan.LIVE;
 
-    public static List<String> problems(Map<Long, Item> items, PrpRefs prps) {
+    public static List<String> problems(String project, Map<Long, Item> items, PrpRefs prps) {
+        java.util.function.Function<Long, String> name = id -> TodoNames.of(project, id, items, prps);
         var out = new ArrayList<String>();
         for (var i : items.values()) {
             var live = LIVE.contains(i.status());
             if (i.deps() != null) for (var d : i.deps()) {
                 var dep = items.get(d);
-                if (dep == null) out.add(i.id() + ": depends on " + d + ", which does not exist");
-                else if (live && "dropped".equals(dep.status())) out.add(i.id() + ": depends on " + d + ", which was dropped");
+                if (dep == null) out.add(name.apply(i.id()) + ": depends on " + name.apply(d) + ", which does not exist");
+                else if (live && "dropped".equals(dep.status())) out.add(name.apply(i.id()) + ": depends on " + name.apply(d) + ", which was dropped");
             }
-            if (i.prp() != null && prps.get(i.prp()) == null) out.add(i.id() + ": its PRP " + i.prp() + " is not in this project");
-            if (live && prps.closed(i.prp())) out.add(i.id() + ": still " + i.status() + " but PRP " + prps.label(i.prp()) + " is closed");
+            if (i.prp() != null && prps.get(i.prp()) == null) out.add(name.apply(i.id()) + ": its PRP " + i.prp() + " is not in this project");
+            if (live && prps.closed(i.prp())) out.add(name.apply(i.id()) + ": still " + i.status() + " but PRP " + prps.label(i.prp()) + " is closed");
             if (live && Now.ageDays(i.updated()) > STALE_DAYS)
-                out.add(i.id() + ": stale, " + i.status() + " and untouched for " + Now.ageDays(i.updated()) + " days");
+                out.add(name.apply(i.id()) + ": stale, " + i.status() + " and untouched for " + Now.ageDays(i.updated()) + " days");
         }
-        for (var cycle : cycles(items)) out.add("dependency cycle: " + cycle);
+        for (var cycle : cycles(items)) out.add("dependency cycle: " + String.join(" -> ",
+                java.util.Arrays.stream(cycle.split(" -> ")).map(s -> name.apply(Long.parseLong(s))).toList()));
         return out;
     }
 

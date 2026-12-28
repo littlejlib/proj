@@ -2,6 +2,7 @@ package littlejlib.proj.cli;
 
 import littlejlib.proj.track.Item;
 import littlejlib.proj.track.Session;
+import littlejlib.proj.track.TodoNames;
 import littlejlib.proj.track.Todos;
 import littlejlib.proj.track.Workplan;
 import picocli.CommandLine.Command;
@@ -101,7 +102,7 @@ public class PlanSetCmd implements Runnable {
                     }, Session.current(session), force ? null : PlanCli::refuseHeld);
                     PlanCli.blocks(prpDir, id, blocks, Session.current(session));
                 }
-                PrpCommands.OUT.println(next.id() + "  " + next.type() + "  " + next.status() + "  " + next.title());
+                PrpCommands.OUT.println(TodoNames.load().of(Todos.nameOf(prpDir), prpDir, next) + "  " + next.type() + "  " + next.status() + "  " + next.title());
                 if ("doing".equals(next.status()) && status != null) PrpCommands.ERR.println("when it is finished: proj prp plan set " + id + " -s done   (stopped halfway: -s open)");
             }
         });

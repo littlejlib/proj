@@ -67,7 +67,10 @@ public class PrpRecallCmd implements Runnable {
                 var ib = new Budget(PrpCommands.OUT, statusShare);
                 var forUser = open.stream().filter(Waiting::forUser).count();
                 ib.line("open todos of this PRP: " + open.size() + (forUser > 0 ? ", " + forUser + " waiting for the user (ask them)" : ""));
-                for (var i : open) ib.line("  #" + i.id() + "  " + i.type() + "  " + i.status() + "  " + Budget.cut(i.title(), Views.TITLE_SHOWN));
+                var plan = littlejlib.proj.track.Workplan.current(prpDir);
+                var prps = PrpRefs.of(prpDir);
+                var project = PlanCli.projectName(prpDir);
+                for (var i : open) ib.line("  " + littlejlib.proj.track.TodoNames.of(project, i.id(), plan, prps) + "  " + i.type() + "  " + i.status() + "  " + Budget.cut(i.title(), Views.TITLE_SHOWN));
                 ib.end();
             }
             PlanCli.sayOpenSent(prpDir, TrackCli.uuid(entry), open.stream().map(i -> i.id()).collect(java.util.stream.Collectors.toSet()));

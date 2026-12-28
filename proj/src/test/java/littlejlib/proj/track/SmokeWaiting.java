@@ -39,7 +39,7 @@ public class SmokeWaiting {
         projects.put(ledger.getParent(), "ledger");
         var all = Waiting.everywhere(projects, false);
         check(all.size() == 4 && all.get(0).contains("confirm") && all.get(all.size() - 1).contains("todo"), "everywhere, waiting first: " + all);
-        check(Waiting.everywhere(projects, true).size() == 3 && all.stream().anyMatch(l -> l.startsWith("ledger  #1")), "for the user only, keys shown");
+        check(Waiting.everywhere(projects, true).size() == 3 && all.stream().anyMatch(l -> l.startsWith("ledger#1 ")), "for the user only, keys shown");
         System.out.println("  pass  waiting: per PRP, per project, everywhere");
         System.out.println("ok");
         System.exit(0);

@@ -34,7 +34,7 @@ public class PlanShowCmd implements Runnable {
             var ref = Todos.find(PrpCommands.prpDir(dir), id);
             var item = ref.item();
             var b = new Budget(PrpCommands.OUT, 0);
-            Views.item(b, item, PrpRefs.of(ref.prpDir()));
+            Views.item(b, ref.project(), Workplan.current(ref.prpDir()), item, PrpRefs.of(ref.prpDir()));
             var all = Todos.all(ref.prpDir());
             var labels = Todos.prpLabels(ref.prpDir());
             b.line("token:   " + ref.token() + (item.uuid() == null ? "" : "   uuid " + item.uuid()));

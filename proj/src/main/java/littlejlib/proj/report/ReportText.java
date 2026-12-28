@@ -41,7 +41,7 @@ public final class ReportText {
             var queued = new ArrayList<String>();
             for (var k : d.panels.queued) {
                 var i = d.byKey.get(k);
-                queued.add(k + (i.heldBy != null ? " (held by " + String.join(", ", i.heldBy) + ")" : i.queuedBehind != null ? " (after " + i.queuedBehind + ")" : ""));
+                queued.add(d.name(k) + (i.heldBy != null ? " (held by " + d.names(i.heldBy) + ")" : i.queuedBehind != null ? " (after " + d.name(i.queuedBehind) + ")" : ""));
             }
             if (!queued.isEmpty()) {
                 sb.append("\n## Queued for a shared resource\n\n");
@@ -54,16 +54,16 @@ public final class ReportText {
             sb.append("\n## Shared resources\n\n");
             for (var r : d.resources) {
                 sb.append("- ").append(r.name).append(r.capacity > 1 ? " (" + r.capacity + " at once)" : "").append(": ");
-                sb.append(r.holders.isEmpty() ? "free" : "held by " + String.join(", ", r.holders));
-                if (!r.stale.isEmpty()) sb.append("; stale claims ").append(String.join(", ", r.stale));
-                if (!r.queue.isEmpty()) sb.append("; queue ").append(String.join(", ", r.queue));
-                if (!r.blocked.isEmpty()) sb.append("; waiting for deps ").append(String.join(", ", r.blocked));
+                sb.append(r.holders.isEmpty() ? "free" : "held by " + d.names(r.holders));
+                if (!r.stale.isEmpty()) sb.append("; stale claims ").append(d.names(r.stale));
+                if (!r.queue.isEmpty()) sb.append("; queue ").append(d.names(r.queue));
+                if (!r.blocked.isEmpty()) sb.append("; waiting for deps ").append(d.names(r.blocked));
                 sb.append('\n');
             }
         }
         if ((all || want.contains("problems")) && !d.problems.isEmpty()) {
             sb.append("\n## Problems\n\n");
-            for (var p : d.problems) sb.append("- ").append(p).append('\n');
+            for (var p : d.problems) sb.append("- ").append(d.named(p)).append('\n');
         }
         if (all || want.contains("loose")) section(sb, d, "Not linked to anything shown", d.panels.loose, null);
         return sb.toString();
@@ -73,21 +73,21 @@ public final class ReportText {
         sb.append("\n## ").append(title).append(" (").append(keys.size()).append(")\n\n");
         if (note != null) sb.append(note).append(".\n\n");
         if (keys.isEmpty()) sb.append("Nothing.\n");
-        for (var k : keys) sb.append("- ").append(line(d.byKey.get(k), k)).append('\n');
+        for (var k : keys) sb.append("- ").append(line(d, d.byKey.get(k), k)).append('\n');
     }
 
     /** One item on one line: key, tag, type and status, title, then what places it. */
-    public static String line(ReportData.Item i, String key) {
-        if (i == null) return key + " (not shown)";
+    public static String line(ReportData d, ReportData.Item i, String key) {
+        if (i == null) return d.name(key) + " (not shown)";
         var sb = new StringBuilder();
-        sb.append(i.key).append(" [").append(i.tag).append("] ").append(i.type).append(' ').append(i.status);
+        sb.append(i.name).append(" [").append(i.tag).append("] ").append(i.type).append(' ').append(i.status);
         if (i.statusSince != null) sb.append(" since ").append(littlejlib.proj.track.Now.shown(i.statusSince));
         sb.append(": ").append(i.title);
         var meta = new ArrayList<String>();
         if (i.prp != null) meta.add("PRP " + (i.prp.ticket != null ? i.prp.ticket : i.prp.uuid));
         if (i.owner != null) meta.add("owner " + i.owner);
         if (i.unblocksOpen > 0) meta.add("unblocks " + i.unblocksOpen);
-        if (!i.waitsForOpen.isEmpty()) meta.add("waits for " + String.join(", ", i.waitsForOpen));
+        if (!i.waitsForOpen.isEmpty()) meta.add("waits for " + d.names(i.waitsForOpen));
         if (i.uses != null) meta.add("uses " + String.join(", ", i.uses));
         if (i.claim != null) meta.add(i.claim.live ? "claim live" : "STALE claim, " + i.claim.why);
         if (!meta.isEmpty()) sb.append(" (").append(String.join("; ", meta)).append(')');

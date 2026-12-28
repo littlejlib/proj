@@ -36,6 +36,7 @@ public class PrpSummaryCmd implements Runnable {
             }
             var m = MetaFile.update(prpDir, entry.getIndex(), TrackCli.uuid(entry),
                     x -> x.summary(String.join(" ", text).strip()));
+            littlejlib.proj.track.GlobalIndex.touch(entry.getMainFile(), null);
             PrpCommands.OUT.println(entry.getIndex() + "  " + m.summary());
         });
     }

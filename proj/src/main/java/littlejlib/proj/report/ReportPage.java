@@ -85,7 +85,7 @@ public final class ReportPage {
 
     static Frag_I<?> panel(String title, String key, String note, List<String> keys, ReportData d) {
         var rows = frags();
-        for (var k : keys) rows.____(row(d.byKey.get(k), k));
+        for (var k : keys) rows.____(row(d, d.byKey.get(k), k));
         if (keys.isEmpty()) rows.____(li(class_("none"), text("Nothing.")));
         return section(class_("card"), data("panel", key),
                 h2(text(title + " (" + keys.size() + ")")), div(class_("sub"), text(note)), ul(class_("list"), rows));
@@ -93,13 +93,13 @@ public final class ReportPage {
 
     static Frag_I<?> startPanel(ReportData d) {
         var rows = frags();
-        for (var k : d.panels.startNow) rows.____(row(d.byKey.get(k), k));
+        for (var k : d.panels.startNow) rows.____(row(d, d.byKey.get(k), k));
         if (d.panels.startNow.isEmpty()) rows.____(li(class_("none"), text("Nothing.")));
         var queued = frags();
         for (var k : d.panels.queued) {
             var i = d.byKey.get(k);
-            var why = i.heldBy != null ? "held by " + String.join(", ", i.heldBy) : i.queuedBehind != null ? "after " + i.queuedBehind : "";
-            queued.____(row(i, k, why));
+            var why = i.heldBy != null ? "held by " + d.names(i.heldBy) : i.queuedBehind != null ? "after " + d.name(i.queuedBehind) : "";
+            queued.____(row(d, i, k, why));
         }
         return section(class_("card"), data("panel", "s"),
                 h2(text("Start now (" + d.panels.startNow.size() + ")")),
@@ -108,21 +108,21 @@ public final class ReportPage {
                 d.panels.queued.isEmpty() ? frags() : frags(h3(text("Queued for a shared resource (" + d.panels.queued.size() + ")")), ul(class_("list"), queued)));
     }
 
-    static Frag_I<?> row(ReportData.Item i, String k) {
-        return row(i, k, null);
+    static Frag_I<?> row(ReportData d, ReportData.Item i, String k) {
+        return row(d, i, k, null);
     }
 
-    static Frag_I<?> row(ReportData.Item i, String k, String extra) {
-        if (i == null) return li(class_("none"), text(k + " (not shown)"));
+    static Frag_I<?> row(ReportData d, ReportData.Item i, String k, String extra) {
+        if (i == null) return li(class_("none"), text(d.name(k) + " (not shown)"));
         var sub = new ArrayList<String>();
         if (i.prp != null) sub.add(i.prp.ticket != null ? i.prp.ticket + " " + nice(i.prp.name) : "PRP " + i.prp.uuid);
         if (!"open".equals(i.status)) sub.add(i.status + since(i));
         if (i.owner != null) sub.add("owner " + i.owner);
-        if (!i.waitsForOpen.isEmpty()) sub.add("waits for " + String.join(", ", i.waitsForOpen));
+        if (!i.waitsForOpen.isEmpty()) sub.add("waits for " + d.names(i.waitsForOpen));
         if (extra != null && !extra.isEmpty()) sub.add(extra);
         if (i.claim != null && !i.claim.live) sub.add("STALE claim: " + i.claim.why);
         return li(data("k", i.key), tabindex("0"), class_("row t-" + i.type + (i.done ? " done" : "")),
-                span(class_("k"), text(i.key)), span(class_("ty t-" + i.type), text(i.type)), text(" "), text(i.title), badges(i),
+                span(class_("k"), text(i.name)), span(class_("ty t-" + i.type), text(i.type)), text(" "), text(i.title), badges(i),
                 div(class_("sub"), text(String.join(" · ", sub))));
     }
 
@@ -154,10 +154,10 @@ public final class ReportPage {
         var rows = frags();
         for (var r : d.resources) {
             var parts = new ArrayList<String>();
-            parts.add(r.holders.isEmpty() ? "free" : "held by " + String.join(", ", r.holders));
-            if (!r.stale.isEmpty()) parts.add("stale claims " + String.join(", ", r.stale));
-            if (!r.queue.isEmpty()) parts.add("queue " + String.join(", ", r.queue));
-            if (!r.blocked.isEmpty()) parts.add("waiting for prerequisites " + String.join(", ", r.blocked));
+            parts.add(r.holders.isEmpty() ? "free" : "held by " + d.names(r.holders));
+            if (!r.stale.isEmpty()) parts.add("stale claims " + d.names(r.stale));
+            if (!r.queue.isEmpty()) parts.add("queue " + d.names(r.queue));
+            if (!r.blocked.isEmpty()) parts.add("waiting for prerequisites " + d.names(r.blocked));
             rows.____(li(span(class_("chip"), text(r.name + (r.capacity > 1 ? " ×" + r.capacity : ""))), text(" " + String.join(" · ", parts))));
         }
         return section(class_("card wide"), h2(text("Shared resources (" + d.resources.size() + ")")),
@@ -167,7 +167,7 @@ public final class ReportPage {
     static Frag_I<?> problems(ReportData d) {
         if (d.problems.isEmpty()) return frags();
         var rows = frags();
-        for (var p : d.problems) rows.____(li(text(p)));
+        for (var p : d.problems) rows.____(li(text(d.named(p))));
         return section(class_("card wide problems"), h2(text("Problems (" + d.problems.size() + ")")), ul(class_("plain"), rows));
     }
 
@@ -181,7 +181,7 @@ public final class ReportPage {
         var groups = frags();
         for (var e : byPrp.entrySet()) {
             var rows = frags();
-            e.getValue().stream().sorted((a, b) -> d.byKey.get(b).score - d.byKey.get(a).score).forEach(k -> rows.____(row(d.byKey.get(k), k)));
+            e.getValue().stream().sorted((a, b) -> d.byKey.get(b).score - d.byKey.get(a).score).forEach(k -> rows.____(row(d, d.byKey.get(k), k)));
             groups.____(details(attr("open", "open"), summary(text(e.getKey() + " (" + e.getValue().size() + ")")), ul(class_("list"), rows)));
         }
         return section(class_("card wide"), data("panel", "l"), h2(text("Not linked to anything shown (" + d.panels.loose.size() + ")")), groups);
@@ -200,7 +200,7 @@ public final class ReportPage {
             if (i.uses != null) facts.add("uses " + String.join(", ", i.uses));
             if (i.claim != null) facts.add((i.claim.live ? "claim live" : "STALE claim") + " (" + i.claim.why + ")");
             all.____(section(id("d-" + domId(i.key)), class_("item-detail"), hidden(),
-                    div(class_("k"), text(i.key + (i.prp != null && i.prp.ticket != null ? " · " + i.prp.ticket + " " + nice(i.prp.name) : ""))),
+                    div(class_("k"), text(i.name + (i.prp != null && i.prp.ticket != null ? " · " + i.prp.ticket + " " + nice(i.prp.name) : ""))),
                     h2(text(i.title)),
                     div(class_("sub"), text(String.join(" · ", facts))),
                     i.detail == null ? frags() : p(class_("detail"), text(i.detail)),
@@ -217,7 +217,7 @@ public final class ReportPage {
         var out = ul(class_("plain"));
         for (var k : keys) {
             var i = d.byKey.get(k);
-            out.____(li(data("k", k), tabindex("0"), class_("ref"), span(class_("k"), text(k)),
+            out.____(li(data("k", k), tabindex("0"), class_("ref"), span(class_("k"), text(d.name(k))),
                     text(i == null ? "(not shown)" : i.title + " (" + i.status + ")")));
         }
         return out;
